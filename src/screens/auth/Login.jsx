@@ -5,7 +5,7 @@ import { useDispatch } from 'react-redux';
 import Animated, { FadeIn, useSharedValue, useAnimatedStyle, withTiming, Easing } from 'react-native-reanimated';
 import { Mail, Lock, User, Phone, ArrowRight, Shield, BadgeCheck, Star } from 'lucide-react-native';
 import {
-  AuthChrome, Field, TelField, Label, PrimaryBtn, Divider, GoogleBtn, OtpCountdown, useShake, useAuthKeyboard,
+  AuthChrome, Field, TelField, Label, PrimaryBtn, Divider, GoogleBtn, AppleBtn, OtpCountdown, useShake, useAuthKeyboard,
   CARD_SHADOW, GRAY900, GRAY50, widest,
 } from '@/components/auth/AuthBits';
 import OtpBoxes from '@/components/ui/OtpBoxes';
@@ -13,7 +13,7 @@ import { C, ORANGE, Press } from '@/components/product/ui';
 import { TS, tpx, RED } from '@/components/cart/CartBits';
 import { toast } from '@/lib/toast';
 import {
-  auth, signInWithGoogle, signInWithEmailAndPassword,
+  auth, signInWithGoogle, signInWithApple, isAppleSignInAvailable, signInWithEmailAndPassword,
   createUserWithEmailAndPassword, sendPasswordResetEmail,
 } from '@/lib/firebase';
 import { createUserProfileDocument } from '@/lib/firebaseUtils';
@@ -344,6 +344,24 @@ export default function Login() {
     }
   };
 
+  /* iOS only (App Store guideline 4.8) — same cancel/toast handling as Google. */
+  const handleAppleSignIn = async () => {
+    if (loader) return;
+    try {
+      setLoader(true);
+      const result = await signInWithApple();
+      if (result) {
+        toast.success('Signed in with Apple!');
+        leave();
+      }
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setLoader(false);
+    }
+  };
+  const showApple = isAppleSignInAvailable();
+
   /* Texts a code to `number` and starts the countdown. Shared by the first
      send and "Resend code". Returns true on success. */
   const requestOtp = async (number) => {
@@ -527,6 +545,7 @@ export default function Login() {
                   <Divider text="or continue with" />
 
                   <GoogleBtn label="Sign in with Google" onPress={handleGoogleSignIn} disabled={loader} />
+                  {showApple && <AppleBtn type="sign-in" onPress={handleAppleSignIn} disabled={loader} />}
 
                   <Text style={[TS.xs, { textAlign: 'center', color: C.gray400, paddingTop: 4 }]}>
                     New to Paicart?{' '}
@@ -688,6 +707,7 @@ export default function Login() {
                   <Divider text="or sign up with" />
 
                   <GoogleBtn label="Continue with Google" onPress={handleGoogleSignIn} disabled={loader} />
+                  {showApple && <AppleBtn type="continue" onPress={handleAppleSignIn} disabled={loader} />}
 
                   <Text style={[TS.xs, { textAlign: 'center', color: C.gray400, paddingTop: 4 }]}>
                     Already have an account?{' '}

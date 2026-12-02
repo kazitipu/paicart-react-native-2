@@ -217,29 +217,6 @@ function Swatch({ color, selected, total, onPress, onExpand }) {
             </Text>
           </View>
         )}
-        {total > 0 && (
-          <Animated.View
-            entering={ZoomIn.duration(180)}
-            style={{
-              position: 'absolute',
-              top: -8,
-              left: -8,
-              zIndex: 30,
-              minWidth: 18,
-              height: 18,
-              paddingHorizontal: 4,
-              borderRadius: 9,
-              backgroundColor: ORANGE,
-              borderWidth: 1,
-              borderColor: '#ffffff',
-              alignItems: 'center',
-              justifyContent: 'center',
-              boxShadow: SHADOW.base,
-            }}
-          >
-            <Text style={{ color: '#ffffff', fontSize: 8, lineHeight: 10, fontWeight: '700' }}>{total}</Text>
-          </Animated.View>
-        )}
         {/* The full-screen view is a deliberate, separate magnifier so a mis-tap
             while browsing colours doesn't take over the screen. */}
         <Pressable
@@ -261,6 +238,34 @@ function Swatch({ color, selected, total, onPress, onExpand }) {
           })}
         />
       </View>
+      {/* Quantity badge. A sibling of the swatch, not a child: on iOS the
+          selection ring (an outset boxShadow) is painted over children that
+          overflow the swatch, so a child badge had the ring drawn across it.
+          Offset by the 10% selection scale so it stays pinned to the corner. */}
+      {total > 0 && (
+        <Animated.View
+          entering={ZoomIn.duration(180)}
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            top: selected ? -8 - SWATCH * 0.05 : -8,
+            left: selected ? -8 - SWATCH * 0.05 : -8,
+            zIndex: 30,
+            minWidth: 18,
+            height: 18,
+            paddingHorizontal: 4,
+            borderRadius: 9,
+            backgroundColor: ORANGE,
+            borderWidth: 1,
+            borderColor: '#ffffff',
+            alignItems: 'center',
+            justifyContent: 'center',
+            boxShadow: SHADOW.base,
+          }}
+        >
+          <Text style={{ color: '#ffffff', fontSize: 8, lineHeight: 10, fontWeight: '700' }}>{total}</Text>
+        </Animated.View>
+      )}
     </Pressable>
   );
 }

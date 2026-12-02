@@ -416,6 +416,27 @@ export function GoogleBtn({ label, onPress, disabled }) {
   );
 }
 
+/* ── <AppleBtn>: Apple's own ASAuthorizationAppleIDButton (required styling
+   for Sign in with Apple), sized to match <GoogleBtn>. iOS only — renders
+   nothing on Android, where the native module is not linked. ── */
+const AppleButton =
+  Platform.OS === 'ios' ? require('@invertase/react-native-apple-authentication').AppleButton : null;
+
+export function AppleBtn({ type = 'sign-in', onPress, disabled }) {
+  if (!AppleButton) return null;
+  return (
+    <View pointerEvents={disabled ? 'none' : 'auto'} style={{ opacity: disabled ? 0.6 : 1 }}>
+      <AppleButton
+        buttonStyle={AppleButton.Style.BLACK}
+        buttonType={type === 'continue' ? AppleButton.Type.CONTINUE : AppleButton.Type.SIGN_IN}
+        cornerRadius={12}
+        style={{ height: 44, width: '100%' }}
+        onPress={onPress}
+      />
+    </View>
+  );
+}
+
 /* ── <OtpCountdown>: a ring that drains as the code's lifetime runs out,
    driven by an absolute deadline (so a backgrounded app still shows the
    right time when it comes back). The ring animates natively from the

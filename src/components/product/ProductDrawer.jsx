@@ -1,7 +1,7 @@
-import React, { memo, useRef } from 'react';
-import { View, Text, ScrollView, Dimensions } from 'react-native';
+import React, { memo, useEffect, useRef } from 'react';
+import { View, Text, ScrollView, Dimensions, Keyboard, Platform, TextInput } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import Animated, { FadeIn, Easing, useSharedValue, useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import { X, AlertCircle, ShoppingCart, ShoppingBag } from 'lucide-react-native';
 import ProductImage from '@/components/ui/ProductImage';
 import VariantSelector from './VariantSelector';
@@ -44,6 +44,47 @@ function ProductDrawer({
 }) {
   const insets = useSafeAreaInsets();
   const cartBtnRef = useRef(null);
+  const scrollRef = useRef(null);
+  const contentRef = useRef(null);
+
+  /* ⚠️ iOS: the sheet is pinned to the screen bottom, so the keyboard used to
+     slide over it and hide the quantity field and the CTA footer. Lift it by
+     the keyboard height (minus the home-indicator inset the keyboard already
+     covers), in step with the keyboard's own animation, and cap its height so
+     the top stays on screen. Android needs none of this - the activity uses
+     adjustResize, which already shrinks the window - so it is left untouched. */
+  const lift = useSharedValue(0);
+  useEffect(() => {
+    if (Platform.OS !== 'ios' || !visible) return undefined;
+    const animate = (to, duration) => {
+      lift.value = withTiming(to, { duration: duration || 250, easing: Easing.bezier(0.17, 0.59, 0.4, 0.77) });
+    };
+    const show = Keyboard.addListener('keyboardWillShow', (e) => {
+      animate(Math.max(0, e.endCoordinates.height - insets.bottom), e.duration);
+    });
+    const hide = Keyboard.addListener('keyboardWillHide', (e) => animate(0, e.duration));
+    /* Once the sheet has shrunk, bring the field being typed into into view. */
+    const shown = Keyboard.addListener('keyboardDidShow', () => {
+      const input = TextInput.State.currentlyFocusedInput?.();
+      if (!input || !contentRef.current || !scrollRef.current) return;
+      input.measureLayout(
+        contentRef.current,
+        (_x, y) => scrollRef.current?.scrollTo({ y: Math.max(0, y - 24), animated: true }),
+        () => {},
+      );
+    });
+    return () => {
+      show.remove();
+      hide.remove();
+      shown.remove();
+      lift.value = 0;
+    };
+  }, [visible, insets.bottom, lift]);
+
+  const sheetStyle = useAnimatedStyle(() => ({
+    marginBottom: lift.value,
+    maxHeight: SCREEN_H * 0.88 - lift.value,
+  }));
 
   const headerPrice = () => {
     if (priceRange.length > 0) {
@@ -81,14 +122,17 @@ function ProductDrawer({
 
   return (
     <Overlay visible={visible} onClose={onClose} zIndex={50}>
-      <View
-        style={{
-          backgroundColor: '#ffffff',
-          borderTopLeftRadius: 24,
-          borderTopRightRadius: 24,
-          maxHeight: SCREEN_H * 0.88,
-          boxShadow: SHADOW['2xl'],
-        }}
+      <Animated.View
+        style={[
+          {
+            backgroundColor: '#ffffff',
+            borderTopLeftRadius: 24,
+            borderTopRightRadius: 24,
+            maxHeight: SCREEN_H * 0.88,
+            boxShadow: SHADOW['2xl'],
+          },
+          sheetStyle,
+        ]}
       >
         {/* Drag handle */}
         <View style={{ alignItems: 'center', paddingTop: 12, paddingBottom: 4 }}>
@@ -121,11 +165,14 @@ function ProductDrawer({
 
         {/* Scrollable content */}
         <ScrollView
+          ref={scrollRef}
           style={{ flexGrow: 0, flexShrink: 1 }}
-          contentContainerStyle={{ paddingHorizontal: 20, paddingVertical: 16, gap: 20 }}
+          contentContainerStyle={{ paddingHorizontal: 20, paddingVertical: 16 }}
           keyboardShouldPersistTaps="handled"
           overScrollMode="never"
         >
+          {/* Measuring target for scrolling the focused field into view. */}
+          <View ref={contentRef} collapsable={false} style={{ gap: 20 }}>
           <VariantSelector {...variantProps} width={SCREEN_W - 40} />
 
           {!!warning && (
@@ -147,6 +194,7 @@ function ProductDrawer({
               <Text style={[t('sm'), { flex: 1, color: C.amber700, fontWeight: '500' }]}>{warning}</Text>
             </Animated.View>
           )}
+          </View>
         </ScrollView>
 
         {/* Footer CTA */}
@@ -229,7 +277,7 @@ function ProductDrawer({
             </View>
           </View>
         </View>
-      </View>
+      </Animated.View>
     </Overlay>
   );
 }

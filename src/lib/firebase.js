@@ -17,10 +17,13 @@
  * Session persistence is automatic on native — no AsyncStorage wiring, unlike
  * the JS SDK.
  */
+import { Platform } from 'react-native';
 import { getApp } from '@react-native-firebase/app';
 import {
   getAuth,
   GoogleAuthProvider,
+  AppleAuthProvider,
+  updateProfile,
   EmailAuthProvider,
   onAuthStateChanged,
   signInWithEmailAndPassword,
@@ -100,6 +103,54 @@ export const signInWithGoogle = async () => {
   if (!idToken) throw new Error('Google sign-in returned no ID token');
   const credential = GoogleAuthProvider.credential(idToken);
   return signInWithCredential(auth, credential);
+};
+
+/* ─── Sign in with Apple (iOS only) ───
+   App Store guideline 4.8: an iOS app that offers Google sign-in must also
+   offer Sign in with Apple. The native module is excluded from the Android
+   build (react-native.config.js), so the library is only required on iOS —
+   nothing here runs on Android. */
+const appleAuthLib =
+  Platform.OS === 'ios' ? require('@invertase/react-native-apple-authentication') : null;
+
+export const isAppleSignInAvailable = () => Boolean(appleAuthLib?.appleAuth.isSupported);
+
+/* Resolves to a Firebase UserCredential, or null when the user cancels the
+   Apple sheet (silent, like the Google flow). */
+export const signInWithApple = async () => {
+  const { appleAuth } = appleAuthLib;
+  let response;
+  try {
+    response = await appleAuth.performRequest({
+      requestedOperation: appleAuth.Operation.LOGIN,
+      /* FULL_NAME first: Apple's sheet shows the name field only when it is
+         requested before EMAIL. */
+      requestedScopes: [appleAuth.Scope.FULL_NAME, appleAuth.Scope.EMAIL],
+    });
+  } catch (err) {
+    if (err?.code === appleAuth.Error.CANCELED) return null;
+    throw err;
+  }
+  const { identityToken, nonce, fullName } = response;
+  if (!identityToken) throw new Error('Apple sign-in returned no identity token');
+
+  const result = await signInWithCredential(
+    auth,
+    AppleAuthProvider.credential(identityToken, nonce),
+  );
+
+  /* Apple sends the name only on the very first authorization and Firebase
+     does not store it, so copy it onto the Firebase user — that is where
+     createUserProfileDocument reads displayName from. */
+  const displayName = [fullName?.givenName, fullName?.familyName].filter(Boolean).join(' ');
+  if (displayName && !result.user.displayName) {
+    await updateProfile(result.user, { displayName });
+    /* The auth listener may already have created the profile without a name. */
+    const userRef = doc(firestore, 'users', result.user.uid);
+    const snap = await getDoc(userRef);
+    if (snap.exists() && !snap.data().displayName) await updateDoc(userRef, { displayName });
+  }
+  return result;
 };
 
 /* Google keeps its own session alongside Firebase's; signing out of only one
