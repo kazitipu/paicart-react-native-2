@@ -22,7 +22,7 @@ export default function PriceTierRow({ priceRange, taka, discountPct, activePric
 
   if (bare) {
     return (
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 12 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', columnGap: 12, rowGap: 6 }}>
         {priceRange.map((_, i) => {
           const { tierBdt, band } = tierInfo(priceRange, i, taka);
           const isActive = i === activePriceTier;
@@ -30,7 +30,9 @@ export default function PriceTierRow({ priceRange, taka, discountPct, activePric
             <View key={i}>
               <Text
                 style={[
-                  t(isActive ? 'lg' : 'sm', 'none'),
+                  /* 'tight', not 'none': iOS draws ৳ from a taller Bengali
+                     font, and a line exactly the font size clips it */
+                  t(isActive ? 'lg' : 'sm', 'tight'),
                   { fontWeight: '800', color: isActive ? ORANGE : C.gray500 },
                 ]}
                 numberOfLines={1}

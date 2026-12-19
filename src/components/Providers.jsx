@@ -3,6 +3,7 @@ import { Provider, useDispatch } from 'react-redux';
 import store from '@/store';
 import { auth, firestore, onAuthStateChanged, doc, onSnapshot } from '@/lib/firebase';
 import { createUserProfileDocument, getPhoneLogin, clearPhoneLogin } from '@/lib/firebaseUtils';
+import { registerPush, unregisterPush } from '@/lib/pushNotifications';
 import {
   setCurrentUser,
   setReduxCart,
@@ -41,6 +42,7 @@ function AuthListener() {
     };
 
     const signedOut = () => {
+      unregisterPush();
       dispatch(setCurrentUser(EMPTY_USER));
       dispatch(setReduxCart([]));
       dispatch(setReduxWishlist([]));
@@ -96,6 +98,9 @@ function AuthListener() {
       });
 
       listenersRef.current = [unsubscribeUser, unsubscribeCart, unsubscribeWishlist];
+
+      /* order alerts (SMS + push) — lib/pushNotifications */
+      registerPush(userRef);
     });
 
     return () => {

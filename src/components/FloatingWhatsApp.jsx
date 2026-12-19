@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { X, Send } from 'lucide-react-native';
 import { on, EVENTS } from '@/lib/events';
 import { CONTACT, whatsappUrl } from '@/data/contact';
+import { KeyboardAvoidingBox, useKeyboardHeight } from '@/lib/keyboard';
 import colors from '@/theme/colors';
 
 const AVATAR = require('@/assets/paicart_icon.png');
@@ -22,6 +23,8 @@ export default function FloatingWhatsApp() {
 
   useEffect(() => on(EVENTS.TOGGLE_WHATSAPP, () => setOpen((v) => !v)), []);
 
+  const kbH = useKeyboardHeight();
+
   const send = async () => {
     const url = whatsappUrl(text || undefined);
     setOpen(false);
@@ -39,8 +42,11 @@ export default function FloatingWhatsApp() {
       animationType="slide"
       onRequestClose={() => setOpen(false)}
     >
+      {/* A Modal is its own window, out of the app root's keyboard box: this
+          box keeps the message field and Send above the keyboard. */}
+      <KeyboardAvoidingBox style={{ flex: 1 }}>
       <Pressable className="flex-1 bg-black/40" onPress={() => setOpen(false)} />
-      <View className="bg-white rounded-t-2xl overflow-hidden" style={{ paddingBottom: insets.bottom }}>
+      <View className="bg-white rounded-t-2xl overflow-hidden" style={{ paddingBottom: kbH ? 0 : insets.bottom }}>
         <View className="flex-row items-center gap-3 px-4 py-3" style={{ backgroundColor: colors.whatsappDark }}>
           <View className="w-9 h-9 rounded-full bg-white/20 overflow-hidden items-center justify-center">
             <Image source={AVATAR} className="w-6 h-6" resizeMode="contain" />
@@ -82,6 +88,7 @@ export default function FloatingWhatsApp() {
           </Pressable>
         </View>
       </View>
+      </KeyboardAvoidingBox>
     </Modal>
   );
 }

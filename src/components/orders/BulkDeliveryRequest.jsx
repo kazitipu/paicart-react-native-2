@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, Text, Modal, ScrollView, Pressable, ActivityIndicator, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, Modal, ScrollView, Pressable, ActivityIndicator } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from 'react-redux';
 import { Truck, ChevronRight, Check, X, ShoppingBag, Package, Ship } from 'lucide-react-native';
@@ -8,6 +8,7 @@ import { money } from '@/components/dashboard/ui';
 import { MethodRow, AddressBlock, NoteBox } from '@/components/orders/DeliveryBits';
 import { toast } from '@/lib/toast';
 import { showDeliveryMoved, movedItem, recordTitle } from '@/lib/deliveryMoved';
+import { KeyboardAvoidingBox } from '@/lib/keyboard';
 import { submitDeliveryRequests } from '@/lib/firebaseUtils';
 import {
   DELIVERY_METHODS,
@@ -242,7 +243,7 @@ export function BulkDeliveryRequestModal({ visible, onClose }) {
     try {
       await submitDeliveryRequests(list);
       if (methodKey === 'pathao') {
-        /* these leave To Receive — the root-level sheet says where they went */
+        /* these stay in To Receive and are now also in My Home Delivery Request — the root-level sheet says so */
         showDeliveryMoved({
           items: chosen.map(({ kind, record }) => movedItem(kind, record)),
           methodLabel: DELIVERY_METHODS.find((m) => m.key === 'pathao')?.label,
@@ -265,7 +266,11 @@ export function BulkDeliveryRequestModal({ visible, onClose }) {
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
+      {/* A Modal is its own window, out of the app root's keyboard box. The
+          card shrinks above the keyboard and the focused note is scrolled
+          into view (lib/keyboard); RN's KeyboardAvoidingView measured its
+          own frame, not the window, inside this Modal. */}
+      <KeyboardAvoidingBox style={{ flex: 1 }}>
         <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: 10, paddingTop: insets.top + 12, paddingBottom: insets.bottom + 12 }}>
           <Pressable accessibilityLabel="Close" onPress={onClose} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(20,27,36,0.48)' }} />
           <View style={{ maxHeight: '100%', borderRadius: 20, borderWidth: 1, borderColor: '#e9edf1', backgroundColor: '#ffffff', overflow: 'hidden', boxShadow: '0 22px 60px rgba(15,23,32,0.25)' }}>
@@ -381,7 +386,7 @@ export function BulkDeliveryRequestModal({ visible, onClose }) {
             </ScrollView>
           </View>
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardAvoidingBox>
     </Modal>
   );
 }

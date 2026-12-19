@@ -1,9 +1,10 @@
-import React, { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
-import { View, Text, TextInput, FlatList, Keyboard, Platform, Dimensions } from 'react-native';
+import React, { forwardRef, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import { View, Text, TextInput, FlatList, Dimensions } from 'react-native';
 import { ChevronDown, X, Search, Check } from 'lucide-react-native';
 import { C, SHADOW, ORANGE, Press, Spinner, Overlay } from '@/components/product/ui';
 import { TS, RED, BODY } from '@/components/cart/CartBits';
 import { useDashboardKeyboard } from '@/components/DashboardLayout';
+import { useKeyboardHeight } from '@/lib/keyboard';
 
 /* ═══════════════════════════════════════════════════════════════════════
    Form pieces shared by the profile screens (web pages/dashboard/user/
@@ -170,26 +171,6 @@ export function OrangeButton({ Icon, label, loading, loadingLabel = 'Saving…',
   );
 }
 
-/* How far the keyboard reaches up into a bottom-anchored view. With Android
-   edge-to-edge the window does not shrink, so the sheet has to lift itself. */
-function useKeyboardOverlap(viewRef) {
-  const [pad, setPad] = useState(0);
-  useEffect(() => {
-    const showEvt = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
-    const hideEvt = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
-    const show = Keyboard.addListener(showEvt, (e) => {
-      const kbTop = e.endCoordinates?.screenY || Dimensions.get('window').height - (e.endCoordinates?.height || 0);
-      viewRef.current?.measureInWindow?.((_x, y, _w, h) => setPad(Math.max(0, y + h - kbTop)));
-    });
-    const hide = Keyboard.addListener(hideEvt, () => setPad(0));
-    return () => {
-      show.remove();
-      hide.remove();
-    };
-  }, [viewRef]);
-  return pad;
-}
-
 /* The option list a <select> shows, as an in-screen bottom sheet. Options are
    { value, label }; `searchable` adds a filter box for the long lists
    (Pathao cities, zones and areas). */
@@ -202,26 +183,24 @@ export function PickerSheet({ visible, title, options, value, onSelect, onClose,
 }
 
 function PickerPanel({ title, options, value, onSelect, onClose, searchable }) {
-  const rootRef = useRef(null);
-  const kbPad = useKeyboardOverlap(rootRef);
+  /* The screen (or Modal) it sits in already shrinks above the keyboard
+     (lib/keyboard), so the sheet only caps its height to the room left. */
+  const kbH = useKeyboardHeight();
   const [q, setQ] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
   const list = useMemo(() => {
     const n = q.trim().toLowerCase();
     return n ? options.filter((o) => o.label.toLowerCase().includes(n)) : options;
   }, [options, q]);
-  const maxH = Dimensions.get('window').height * 0.7;
+  const maxH = (Dimensions.get('window').height - kbH) * 0.7;
 
   return (
     <View
-      ref={rootRef}
-      collapsable={false}
       style={{
         backgroundColor: '#ffffff',
         borderTopLeftRadius: 16,
         borderTopRightRadius: 16,
         maxHeight: maxH,
-        paddingBottom: kbPad,
         boxShadow: SHADOW['2xl'],
       }}
     >

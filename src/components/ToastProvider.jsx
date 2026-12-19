@@ -1,7 +1,8 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { View, Text, Pressable, Keyboard } from 'react-native';
+import { View, Text, Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { subscribe } from '@/lib/toast';
+import { useKeyboardHeight } from '@/lib/keyboard';
 import colors from '@/theme/colors';
 
 const DURATION = 3500;
@@ -19,15 +20,7 @@ export default function ToastProvider() {
   /* Toasts sit near the bottom edge, which the keyboard covers — a coupon
      or form error raised while typing was shown but invisible. Lift them
      above the keyboard while it is open. */
-  const [kb, setKb] = useState(0);
-  useEffect(() => {
-    const show = Keyboard.addListener('keyboardDidShow', (e) => setKb(e.endCoordinates?.height || 0));
-    const hide = Keyboard.addListener('keyboardDidHide', () => setKb(0));
-    return () => {
-      show.remove();
-      hide.remove();
-    };
-  }, []);
+  const kb = useKeyboardHeight(); // lib/keyboard: its real top edge, both platforms
 
   const dismiss = useCallback((id) => {
     setItems((prev) => prev.filter((t) => t.id !== id));

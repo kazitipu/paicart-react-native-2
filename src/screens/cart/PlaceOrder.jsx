@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback, memo } from 'react';
-import { View, Text, TextInput, Dimensions, Keyboard, Platform } from 'react-native';
+import { View, Text, TextInput, Dimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { navigationRef } from '@/navigation/navigationRef';
@@ -17,6 +17,7 @@ import { C, ORANGE2, Press, ScalePress, Price, Spinner } from '@/components/prod
 import { TS, tpx, SHADOW_SM, CC, sized } from '@/components/cart/CartBits';
 import { addToOrdersApiRedux, addToPendingOrdersRedux, removeItemFromCartRedux } from '@/store/actions';
 import { getSingleCoupon, updateUser, getAllPartials } from '@/lib/firebaseUtils';
+import { useKeyboardObstruction } from '@/lib/keyboard';
 import { Timestamp } from '@/lib/firebase';
 import { getPathaoPrice } from '@/lib/pathaoLocations';
 import { pickDefaultAddress, addrPhone, addrLine } from '@/lib/address';
@@ -541,7 +542,11 @@ export default function PlaceOrder() {
     [navigation],
   );
 
-  const defaultShipping = useMemo(() => pickDefaultAddress(currentUser?.addressBook || []), [currentUser?.addressBook]);
+  /* The address the order ships to: the one marked Default Shipping, else
+     the first saved one. Requiring the flag left customers whose addresses
+     were all saved without it unable to order. */
+  const markedDefault = useMemo(() => pickDefaultAddress(currentUser?.addressBook || []), [currentUser?.addressBook]);
+  const defaultShipping = markedDefault || currentUser?.addressBook?.[0] || null;
   /* Local (Bangladesh) delivery charge per shop: Pathao's own price plan for
      the default shipping address's Pathao city / zone and the shop's total
      item weight (min 0.5 kg). No COD is added. Addresses saved before the
@@ -733,64 +738,22 @@ export default function PlaceOrder() {
 
   const activePartial = partials[0] || null;
 
-  /* ── keyboard: keep a focused seller note above the pinned bar ── */
+  /* ── scroll chrome; keyboard: see useKeyboardObstruction below ── */
   const scrollRef = useAnimatedRef();
   const contentRef = useRef(null);
-  const focusedNoteRef = useRef(null);
   const viewportH = useRef(0);
   const [barH, setBarH] = useState(84);
   const barHRef = useRef(84);
   barHRef.current = barH;
 
-  const { onScroll, scrollY, isHidden, headerH, setHeaderH, headerStyle } = useHideOnScroll();
+  const { onScroll, isHidden, headerH, setHeaderH, headerStyle } = useHideOnScroll();
   const topPad = insets.top + headerH;
 
-  /* Measured against the keyboard's real top edge in window coordinates.
-     With Android edge-to-edge the window no longer shrinks for the keyboard
-     (adjustResize is ignored), so the scroll view's own height says nothing
-     about what the keyboard covers — that is why the note used to end up
-     under it. */
-  const kbTopRef = useRef(0);
-  const [kbPad, setKbPad] = useState(0);
-
-  const ensureNoteVisible = useCallback(() => {
-    const input = focusedNoteRef.current?.current;
-    if (!input || !kbTopRef.current) return;
-    input.measureInWindow((_x, y, _w, h) => {
-      const overlap = y + h + 16 - kbTopRef.current;
-      if (overlap > 0) {
-        scrollRef.current?.scrollTo({ y: scrollY.value + overlap, animated: true });
-      }
-    });
-  }, [scrollRef, scrollY]);
-
-  useEffect(() => {
-    const showEvt = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
-    const hideEvt = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
-    const show = Keyboard.addListener(showEvt, (e) => {
-      const kbH = e.endCoordinates?.height || 0;
-      kbTopRef.current = e.endCoordinates?.screenY || Dimensions.get('window').height - kbH;
-      setKbPad(kbH);
-      /* wait one frame for the extra bottom space to lay out */
-      setTimeout(ensureNoteVisible, 80);
-    });
-    const hide = Keyboard.addListener(hideEvt, () => {
-      kbTopRef.current = 0;
-      setKbPad(0);
-    });
-    return () => {
-      show.remove();
-      hide.remove();
-    };
-  }, [ensureNoteVisible]);
-
-  const onNoteFocus = useCallback(
-    (ref) => {
-      focusedNoteRef.current = ref;
-      if (Keyboard.isVisible()) setTimeout(ensureNoteVisible, 80);
-    },
-    [ensureNoteVisible],
-  );
+  /* The keyboard is handled app-wide (lib/keyboard): the screen shrinks
+     above it, the pinned bar rides on it, and the focused field (a seller
+     note or the coupon) is scrolled clear of the bar. */
+  useKeyboardObstruction(barH);
+  const onNoteFocus = useCallback(() => {}, []);
   const onNoteChange = useCallback((shopId, v) => {
     shopNotesRef.current[shopId] = v;
   }, []);
@@ -925,7 +888,7 @@ export default function PlaceOrder() {
         onLayout={(e) => {
           viewportH.current = e.nativeEvent.layout.height;
         }}
-        contentContainerStyle={{ paddingTop: topPad, paddingBottom: 96 + insets.bottom + kbPad }}
+        contentContainerStyle={{ paddingTop: topPad, paddingBottom: 96 + insets.bottom }}
       >
         <View ref={contentRef} collapsable={false}>
           {/* Page header */}
@@ -986,18 +949,20 @@ export default function PlaceOrder() {
                         </View>
                       ))}
                     </View>
-                    <View
-                      style={{
-                        backgroundColor: C.emerald50,
-                        borderWidth: 1,
-                        borderColor: EMERALD200,
-                        paddingHorizontal: 8,
-                        paddingVertical: 2,
-                        borderRadius: 999,
-                      }}
-                    >
-                      <Text style={[tpx(10), { color: C.emerald600, fontWeight: '500' }]}>Default</Text>
-                    </View>
+                    {defaultShipping === markedDefault && (
+                      <View
+                        style={{
+                          backgroundColor: C.emerald50,
+                          borderWidth: 1,
+                          borderColor: EMERALD200,
+                          paddingHorizontal: 8,
+                          paddingVertical: 2,
+                          borderRadius: 999,
+                        }}
+                      >
+                        <Text style={[tpx(10), { color: C.emerald600, fontWeight: '500' }]}>Default</Text>
+                      </View>
+                    )}
                   </View>
                 ) : (
                   <View style={{ paddingHorizontal: 16, paddingVertical: 24, alignItems: 'center' }}>

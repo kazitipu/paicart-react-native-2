@@ -1,58 +1,23 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, Modal, ScrollView, Pressable, Dimensions, StyleSheet } from 'react-native';
-import Animated, {
-  FadeIn,
-  ZoomIn,
-  Easing,
-  useSharedValue,
-  useAnimatedStyle,
-  withRepeat,
-  withTiming,
-  withDelay,
-  cancelAnimation,
-} from 'react-native-reanimated';
-import { PackageOpen, Truck, Check } from 'lucide-react-native';
+import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
+import { PackageOpen, Truck, Check, Plus } from 'lucide-react-native';
 import { C, ORANGE, Press, SHADOW } from '@/components/product/ui';
 import { subscribeDeliveryMoved } from '@/lib/deliveryMoved';
 import { navigationRef } from '@/navigation/navigationRef';
 import { TABS } from '@/navigation/routes';
 
 /* ═══════════════════════════════════════════════════════════════════════
-   "Home delivery requested" — shown after a Pathao (Home Delivery) request,
-   which moves the item(s) from To Receive to My Home Delivery Request on
-   the Overview. Mounted once in App.jsx (the requesting card unmounts when
+   "Home delivery requested" — shown after a Pathao (Home Delivery) request.
+   The item(s) stay in To Receive until they arrive and are now also listed
+   under My Home Delivery Request on the Overview. Mounted once in App.jsx (the requesting card unmounts when
    its list reloads); opened through lib/deliveryMoved showDeliveryMoved().
 
-   Illustration: To Receive icon → animated dashed line with a travelling
-   dot → orange truck "Home Delivery". The card pops in.
+   Illustration: To Receive icon + orange truck "Home Delivery" (both
+   places). The card pops in.
    "View my home deliveries" opens the Overview with openHomeDelivery: true,
    which opens its HomeDeliveryModal.
    ═══════════════════════════════════════════════════════════════════════ */
-
-const LINE_W = 86;
-const DOT = 8;
-
-function MoveLine() {
-  const t = useSharedValue(0);
-  useEffect(() => {
-    t.value = withDelay(250, withRepeat(withTiming(1, { duration: 1100, easing: Easing.inOut(Easing.quad) }), -1, false));
-    return () => cancelAnimation(t);
-  }, [t]);
-  const dotStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: t.value * (LINE_W - DOT) }],
-    opacity: t.value < 0.08 ? t.value / 0.08 : t.value > 0.9 ? (1 - t.value) / 0.1 : 1,
-  }));
-  const fillStyle = useAnimatedStyle(() => ({ width: t.value * LINE_W }));
-  return (
-    <View style={{ width: LINE_W, height: DOT, justifyContent: 'center', marginBottom: 18 }}>
-      <View style={{ position: 'absolute', left: 0, right: 0, height: 2, borderRadius: 1, backgroundColor: C.gray200 }} />
-      <Animated.View style={[{ position: 'absolute', left: 0, height: 2, borderRadius: 1, backgroundColor: C.orange200 }, fillStyle]} />
-      <Animated.View
-        style={[{ position: 'absolute', left: 0, width: DOT, height: DOT, borderRadius: DOT / 2, backgroundColor: ORANGE }, dotStyle]}
-      />
-    </View>
-  );
-}
 
 function Stop({ Icon, label, active, delay }) {
   return (
@@ -131,10 +96,10 @@ export default function DeliveryMovedSheet() {
               boxShadow: SHADOW.xl,
             }}
           >
-            {/* To Receive → Home Delivery */}
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
+            {/* To Receive + Home Delivery: listed in both */}
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 14 }}>
               <Stop Icon={PackageOpen} label="To Receive" delay={80} />
-              <MoveLine />
+              <Plus size={18} color={C.orange200} style={{ marginBottom: 18 }} />
               <Stop Icon={Truck} label="Home Delivery" active delay={200} />
             </View>
 
@@ -146,8 +111,9 @@ export default function DeliveryMovedSheet() {
             </View>
 
             <Text style={{ fontSize: 12, lineHeight: 18, color: C.gray600, textAlign: 'center', marginTop: 8 }}>
-              {n > 1 ? `These ${n} items have` : 'This item has'} moved from{' '}
-              <Text style={{ fontWeight: '700', color: C.gray800 }}>To Receive</Text> to{' '}
+              {n > 1 ? `These ${n} items stay` : 'This item stays'} in{' '}
+              <Text style={{ fontWeight: '700', color: C.gray800 }}>To Receive</Text> until {n > 1 ? 'they arrive' : 'it arrives'}, and{' '}
+              {n > 1 ? 'are' : 'is'} now also in{' '}
               <Text style={{ fontWeight: '700', color: C.gray800 }}>My Home Delivery Request</Text> ({method}). Track the Pathao
               delivery there.
             </Text>

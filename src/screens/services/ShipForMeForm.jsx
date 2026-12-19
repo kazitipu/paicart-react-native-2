@@ -1,5 +1,5 @@
-import React, { createContext, forwardRef, useCallback, useContext, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
-import { View, Text, TextInput, Keyboard, Platform, Dimensions } from 'react-native';
+import React, { createContext, forwardRef, useContext, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import { View, Text, TextInput, Keyboard } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, StackActions } from '@react-navigation/native';
@@ -664,53 +664,10 @@ export default function ShipForMeForm() {
   const { onScroll, scrollY, isHidden, headerH, setHeaderH, headerStyle } = useHideOnScroll();
   const topPad = insets.top + headerH;
 
-  /* ── keyboard ── */
-  const focusedRef = useRef(null);
-  const kbTopRef = useRef(0);
-  const [kbPad, setKbPad] = useState(0);
-
-  const ensureVisible = useCallback(() => {
-    const input = focusedRef.current?.current;
-    if (!input || !kbTopRef.current || !input.measureInWindow) return;
-    input.measureInWindow((_x, y, _w, h) => {
-      const overlap = y + h + 16 - kbTopRef.current;
-      if (overlap > 0) scrollRef.current?.scrollTo({ y: scrollY.value + overlap, animated: true });
-    });
-  }, [scrollY]);
-
-  useEffect(() => {
-    const showEvt = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
-    const hideEvt = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
-    const show = Keyboard.addListener(showEvt, (e) => {
-      const kbH = e.endCoordinates?.height || 0;
-      kbTopRef.current = e.endCoordinates?.screenY || Dimensions.get('window').height - kbH;
-      setKbPad(kbH);
-      setTimeout(ensureVisible, 80);
-    });
-    const hide = Keyboard.addListener(hideEvt, () => {
-      kbTopRef.current = 0;
-      setKbPad(0);
-    });
-    return () => {
-      show.remove();
-      hide.remove();
-    };
-  }, [ensureVisible]);
-
-  /* Moving between fields while the keyboard stays up fires no new
-     keyboardDidShow, so a focus re-checks on its own. */
-  const kb = useMemo(
-    () => ({
-      focus: (ref) => {
-        focusedRef.current = ref;
-        if (kbTopRef.current) setTimeout(ensureVisible, 60);
-      },
-      blur: (ref) => {
-        if (focusedRef.current === ref) focusedRef.current = null;
-      },
-    }),
-    [ensureVisible],
-  );
+  /* ── keyboard ── handled app-wide (lib/keyboard): the screen shrinks above
+     it and the focused field is scrolled into view. FormInput still reads
+     KbCtx; with no value it skips it. */
+  const kb = null;
 
   const setVal = (k) => (t) => {
     vals.current[k] = t;
@@ -725,7 +682,7 @@ export default function ShipForMeForm() {
           onScroll={onScroll}
           scrollEventThrottle={16}
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ flexGrow: 1, paddingTop: topPad, paddingBottom: kbPad }}
+          contentContainerStyle={{ flexGrow: 1, paddingTop: topPad }}
         >
           {/* min-h-screen bg-[#f7f8fa] pb-10 › max-w-2xl px-4 py-6 space-y-4 */}
           <View key={formKey} style={{ paddingHorizontal: 16, paddingTop: 24, paddingBottom: 24 + 40, gap: 16 }}>

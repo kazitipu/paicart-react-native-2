@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, TextInput, ScrollView, Modal, Keyboard, Platform, Dimensions } from 'react-native';
+import { View, Text, TextInput, ScrollView, Modal, Dimensions } from 'react-native';
 import { useDispatch } from 'react-redux';
 import { RotateCcw, X, Check, AlertCircle, Minus, Plus, ChevronDown } from 'lucide-react-native';
 import ProductImage from '@/components/ui/ProductImage';
+import { KeyboardAvoidingBox, useKeyboardHeight } from '@/lib/keyboard';
 import { PickerSheet } from '@/components/profile/ProfileBits';
 import { C, SHADOW, Press, ScalePress, Spinner, Overlay } from '@/components/product/ui';
 import { fs } from '@/components/orders/OrderBits';
@@ -115,30 +116,12 @@ export default function RefundApplyModal({ visible, target, inline = false, onCl
   if (inline) return body;
   return (
     <Modal visible={open} transparent animationType="none" statusBarTranslucent onRequestClose={onClose}>
-      <View style={{ flex: 1 }}>{body}</View>
+      {/* a Modal is its own window: the app's root box does not reach it */}
+      <KeyboardAvoidingBox style={{ flex: 1 }}>{body}</KeyboardAvoidingBox>
     </Modal>
   );
 }
 
-/* How far the keyboard reaches up into the bottom-anchored panel. With
-   Android edge-to-edge the window does not shrink, so the panel lifts itself. */
-function useKeyboardOverlap(viewRef) {
-  const [pad, setPad] = useState(0);
-  useEffect(() => {
-    const showEvt = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
-    const hideEvt = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
-    const show = Keyboard.addListener(showEvt, (e) => {
-      const kbTop = e.endCoordinates?.screenY || Dimensions.get('window').height - (e.endCoordinates?.height || 0);
-      viewRef.current?.measureInWindow?.((_x, y, _w, h) => setPad(Math.max(0, y + h - kbTop)));
-    });
-    const hide = Keyboard.addListener(hideEvt, () => setPad(0));
-    return () => {
-      show.remove();
-      hide.remove();
-    };
-  }, [viewRef]);
-  return pad;
-}
 
 function RefundPanel({ target, kind = 'order', mode = 'quick', onClose, onSuccess, shrink = false, picker, setPicker }) {
   const dispatch = useDispatch();
@@ -158,7 +141,9 @@ function RefundPanel({ target, kind = 'order', mode = 'quick', onClose, onSucces
   const [focused, setFocused] = useState(null);
 
   const rootRef = useRef(null);
-  const kbPad = useKeyboardOverlap(rootRef);
+  /* The screen, or this sheet's own Modal, shrinks above the keyboard
+     (lib/keyboard); the panel caps itself to the room left. */
+  const kbH = useKeyboardHeight();
 
   const skuRows = isQuick || isProductRequest || isShipment ? [] : collectSkus(target);
   const [claimQty, setClaimQty] = useState({});
@@ -288,7 +273,7 @@ function RefundPanel({ target, kind = 'order', mode = 'quick', onClose, onSucces
     />
   );
 
-  const maxH = Dimensions.get('window').height * 0.92;
+  const maxH = (Dimensions.get('window').height - kbH) * 0.92;
 
   return (
     <View
@@ -302,7 +287,6 @@ function RefundPanel({ target, kind = 'order', mode = 'quick', onClose, onSucces
         borderTopLeftRadius: 24,
         borderTopRightRadius: 24,
         boxShadow: SHADOW['2xl'],
-        marginBottom: kbPad,
       }}
     >
       {/* drag handle on the accent */}

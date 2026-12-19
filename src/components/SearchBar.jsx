@@ -1,5 +1,5 @@
 import React, { memo, useState, useCallback, useEffect, useRef } from 'react';
-import { View, TextInput, Pressable, StyleSheet } from 'react-native';
+import { View, TextInput, Pressable, Platform, StyleSheet } from 'react-native';
 import { useNavigation, useIsFocused } from '@react-navigation/native';
 import { useDispatch } from 'react-redux';
 import Animated, {
@@ -187,6 +187,7 @@ const TypewriterField = memo(function TypewriterField({
   onSubmitEditing,
   onFocus,
   onBlur,
+  onTouchStart,
 }) {
   const reduceMotion = useReducedMotion();
   const playing = animate && !reduceMotion;
@@ -199,6 +200,7 @@ const TypewriterField = memo(function TypewriterField({
         onSubmitEditing={onSubmitEditing}
         onFocus={onFocus}
         onBlur={onBlur}
+        onTouchStart={onTouchStart}
         returnKeyType="search"
         placeholder={playing ? '' : FALLBACK_PLACEHOLDER}
         placeholderTextColor="#9ca3af"
@@ -231,7 +233,22 @@ export function SearchPill({ initialValue = '', paused: pausedProp = false }) {
     qRef.current = t;
     setHasText(t.length > 0);
   }, []);
-  const onFocus = useCallback(() => setFocused(true), []);
+  /* Only a tap may focus the search. When a focused field elsewhere goes
+     away (a sheet closes, a tab switches), Android hands focus to the next
+     text field on screen — this one, at the top — leaving a stray cursor or
+     even an open keyboard nobody asked for. Such a focus, with no touch on
+     the field just before it, is let go at once. */
+  const touchedAt = useRef(0);
+  const onTouchStart = useCallback(() => {
+    touchedAt.current = Date.now();
+  }, []);
+  const onFocus = useCallback(() => {
+    if (Platform.OS === 'android' && Date.now() - touchedAt.current > 1500) {
+      inputRef.current?.blur();
+      return;
+    }
+    setFocused(true);
+  }, []);
   const onBlur = useCallback(() => setFocused(false), []);
 
   const submit = useCallback(() => {
@@ -319,6 +336,7 @@ export function SearchPill({ initialValue = '', paused: pausedProp = false }) {
           onSubmitEditing={submit}
           onFocus={onFocus}
           onBlur={onBlur}
+          onTouchStart={onTouchStart}
         />
 
         {/* Image search */}

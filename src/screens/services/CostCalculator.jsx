@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { View, Text, Keyboard, Platform, Dimensions } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { View, Text, Keyboard } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { useSelector, useDispatch } from 'react-redux';
@@ -109,38 +109,11 @@ export default function CostCalculator() {
 
   /* ── chrome: hide-on-scroll Header + white status-bar strip ── */
   const scrollRef = useAnimatedRef();
-  const { onScroll, scrollY, isHidden, headerH, setHeaderH, headerStyle } = useHideOnScroll();
+  const { onScroll, isHidden, headerH, setHeaderH, headerStyle } = useHideOnScroll();
   const topPad = insets.top + headerH;
 
-  /* ── keyboard: edge-to-edge Android does not resize the window ── */
-  const kbTopRef = useRef(0);
-  const [kbPad, setKbPad] = useState(0);
-  const ensureVisible = useCallback(() => {
-    const box = weightBox.current;
-    if (!box || !kbTopRef.current) return;
-    box.measureInWindow((_x, y, _w, h) => {
-      const overlap = y + h + 16 - kbTopRef.current;
-      if (overlap > 0) scrollRef.current?.scrollTo({ y: scrollY.value + overlap, animated: true });
-    });
-  }, [scrollRef, scrollY]);
-  useEffect(() => {
-    const showEvt = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
-    const hideEvt = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
-    const show = Keyboard.addListener(showEvt, (e) => {
-      const kbH = e.endCoordinates?.height || 0;
-      kbTopRef.current = e.endCoordinates?.screenY || Dimensions.get('window').height - kbH;
-      setKbPad(kbH);
-      setTimeout(ensureVisible, 80);
-    });
-    const hide = Keyboard.addListener(hideEvt, () => {
-      kbTopRef.current = 0;
-      setKbPad(0);
-    });
-    return () => {
-      show.remove();
-      hide.remove();
-    };
-  }, [ensureVisible]);
+  /* ── keyboard: handled app-wide (lib/keyboard) — the screen shrinks above
+     it and the focused field is scrolled into view. ── */
 
   const typeOptions = [
     { value: '', label: d2dRates.length === 0 ? 'Loading...' : 'Select Type' },
@@ -157,7 +130,7 @@ export default function CostCalculator() {
         onScroll={onScroll}
         scrollEventThrottle={16}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingTop: topPad, paddingBottom: 40 + kbPad }}
+        contentContainerStyle={{ paddingTop: topPad, paddingBottom: 40 }}
       >
         {/* Breadcrumb */}
         <View style={{ backgroundColor: '#1C1C1C', paddingHorizontal: PAGE_PX, paddingVertical: 12 }}>
@@ -244,9 +217,6 @@ export default function CostCalculator() {
                     onChangeText={(v) => {
                       weightRef.current = v;
                       if (nativeMsg) setNativeMsg(null);
-                    }}
-                    onFocus={() => {
-                      if (Keyboard.isVisible()) setTimeout(ensureVisible, 80);
                     }}
                     returnKeyType="done"
                     onSubmitEditing={handleCalculate}

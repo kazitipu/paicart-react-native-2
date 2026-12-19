@@ -1,9 +1,10 @@
-import React, { memo, useEffect, useRef } from 'react';
-import { View, Text, ScrollView, Dimensions, Keyboard, Platform, TextInput } from 'react-native';
+import React, { memo, useRef } from 'react';
+import { View, Text, ScrollView, Dimensions, Keyboard } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { FadeIn, Easing, useSharedValue, useAnimatedStyle, withTiming } from 'react-native-reanimated';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { X, AlertCircle, ShoppingCart, ShoppingBag } from 'lucide-react-native';
 import ProductImage from '@/components/ui/ProductImage';
+import { useKeyboardHeight } from '@/lib/keyboard';
 import VariantSelector from './VariantSelector';
 import PriceTierRow from './PriceTierRow';
 import { Press as Pressable, Overlay, Price, Spinner, ScalePress, t, C, ORANGE, ORANGE2, SHADOW, fmt } from './ui';
@@ -47,44 +48,26 @@ function ProductDrawer({
   const scrollRef = useRef(null);
   const contentRef = useRef(null);
 
-  /* ⚠️ iOS: the sheet is pinned to the screen bottom, so the keyboard used to
-     slide over it and hide the quantity field and the CTA footer. Lift it by
-     the keyboard height (minus the home-indicator inset the keyboard already
-     covers), in step with the keyboard's own animation, and cap its height so
-     the top stays on screen. Android needs none of this - the activity uses
-     adjustResize, which already shrinks the window - so it is left untouched. */
-  const lift = useSharedValue(0);
-  useEffect(() => {
-    if (Platform.OS !== 'ios' || !visible) return undefined;
-    const animate = (to, duration) => {
-      lift.value = withTiming(to, { duration: duration || 250, easing: Easing.bezier(0.17, 0.59, 0.4, 0.77) });
-    };
-    const show = Keyboard.addListener('keyboardWillShow', (e) => {
-      animate(Math.max(0, e.endCoordinates.height - insets.bottom), e.duration);
-    });
-    const hide = Keyboard.addListener('keyboardWillHide', (e) => animate(0, e.duration));
-    /* Once the sheet has shrunk, bring the field being typed into into view. */
-    const shown = Keyboard.addListener('keyboardDidShow', () => {
-      const input = TextInput.State.currentlyFocusedInput?.();
-      if (!input || !contentRef.current || !scrollRef.current) return;
-      input.measureLayout(
-        contentRef.current,
-        (_x, y) => scrollRef.current?.scrollTo({ y: Math.max(0, y - 24), animated: true }),
-        () => {},
-      );
-    });
-    return () => {
-      show.remove();
-      hide.remove();
-      shown.remove();
-      lift.value = 0;
-    };
-  }, [visible, insets.bottom, lift]);
+  /* Keyboard: the Product screen shrinks above it on both platforms and
+     the focused qty field is scrolled into view (lib/keyboard), so the
+     sheet and its CTA footer sit on the keyboard by themselves; the sheet
+     only caps its height to the room left. (Android used to get nothing
+     here, on the old assumption that adjustResize still shrank the
+     window — under edge-to-edge it does not.) */
+  const kbH = useKeyboardHeight();
 
-  const sheetStyle = useAnimatedStyle(() => ({
-    marginBottom: lift.value,
-    maxHeight: SCREEN_H * 0.88 - lift.value,
-  }));
+  /* Close the keyboard before the sheet goes. If the qty field is still
+     focused when it unmounts, Android hands focus to the next text field on
+     the screen (the header search) and the keyboard stays up. */
+  const close = () => {
+    Keyboard.dismiss();
+    onClose();
+  };
+  const confirm = (...args) => {
+    Keyboard.dismiss();
+    onConfirm(...args);
+  };
+  const sheetStyle = { maxHeight: (SCREEN_H - kbH) * 0.88 };
 
   const headerPrice = () => {
     if (priceRange.length > 0) {
@@ -121,7 +104,7 @@ function ProductDrawer({
   );
 
   return (
-    <Overlay visible={visible} onClose={onClose} zIndex={50}>
+    <Overlay visible={visible} onClose={close} zIndex={50}>
       <Animated.View
         style={[
           {
@@ -141,14 +124,23 @@ function ProductDrawer({
 
         {/* Header: thumbnail + the numbers being decided on */}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.gray100 }}>
-          {!!pics[0] && (
-            <ProductImage uri={pics[0]} thumb style={{ width: 56, height: 56, borderRadius: 16, borderWidth: 1, borderColor: C.gray200 }} />
+          {/* The selected colour's own picture (it changes as the customer
+              picks), else the product's first photo. */}
+          {!!(selectedColor?.url || pics[0]) && (
+            <ProductImage
+              key={selectedColor?.url || pics[0]}
+              uri={selectedColor?.url || pics[0]}
+              thumb
+              style={{ width: 56, height: 56, borderRadius: 16, borderWidth: 1, borderColor: C.gray200 }}
+            />
           )}
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1, minWidth: 0 }} contentContainerStyle={{ alignItems: 'center' }}>
-            {headerPrice()}
-          </ScrollView>
+          {/* A plain box, not a horizontal ScrollView: on iOS that ScrollView
+              came out shorter than the tier row and cut it through the
+              middle. 1688 has at most three tiers; the row wraps if a narrow
+              phone runs out of width. */}
+          <View style={{ flex: 1, minWidth: 0 }}>{headerPrice()}</View>
           <Pressable
-            onPress={onClose}
+            onPress={close}
             accessibilityLabel="Close"
             style={({ pressed }) => ({
               width: 36,
@@ -227,7 +219,7 @@ function ProductDrawer({
           <View style={{ flexDirection: 'row', gap: 12 }}>
             <View ref={cartBtnRef} collapsable={false} style={{ flex: 1 }}>
               <ScalePress
-                onPress={() => onConfirm('cart', cartBtnRef)}
+                onPress={() => confirm('cart', cartBtnRef)}
                 disabled={cartLoading}
                 style={{
                   borderWidth: 2,
@@ -247,7 +239,7 @@ function ProductDrawer({
             </View>
             <View style={{ flex: 1 }}>
               <ScalePress
-                onPress={() => onConfirm('order')}
+                onPress={() => confirm('order')}
                 disabled={shipChargePending}
                 scaleTo={shipChargePending ? 1 : 0.95}
                 style={{

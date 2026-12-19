@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, Pressable, Modal, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, Pressable, Modal, ScrollView } from 'react-native';
+import { KeyboardAvoidingBox } from '@/lib/keyboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { X } from 'lucide-react-native';
 
@@ -26,10 +27,8 @@ export default function Sheet({
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        className="flex-1 justify-end"
-      >
+      {/* its own window: the app root's keyboard box does not reach a Modal */}
+      <KeyboardAvoidingBox style={{ flex: 1, justifyContent: 'flex-end' }}>
         <Pressable className="flex-1 bg-black/55" onPress={onClose} />
         <View className="bg-white rounded-t-2xl overflow-hidden max-h-[88%]">
           {/* Drag handle — the web drew one on its mobile sheets. */}
@@ -78,7 +77,7 @@ export default function Sheet({
             </View>
           )}
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardAvoidingBox>
     </Modal>
   );
 }

@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, ScrollView, StyleSheet, Keyboard, Platform, useWindowDimensions } from 'react-native';
+import React, { useRef, useState } from 'react';
+import { View, Text, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
 import { CreditCard, X, ArrowLeft, Banknote, Smartphone } from 'lucide-react-native';
@@ -225,35 +225,9 @@ export function DepositBanner({ color = PAY.TEAL }) {
   );
 }
 
-/* Keyboard: Android edge-to-edge ignores adjustResize, so an open keyboard
-   simply covers the bottom of the screen. While it is up the sheet is lifted
-   to sit on the keyboard's real top edge (endCoordinates.screenY, compared
-   with the sheet area's bottom in window coordinates) and its max height
-   shrinks to match — the amount input lives in the sheet's fixed top part,
-   so it stays in view while the body scrolls. */
-function useKeyboardLift(areaRef, active) {
-  const [lift, setLift] = useState(0);
-  useEffect(() => {
-    if (!active) {
-      setLift(0);
-      return undefined;
-    }
-    const showEvt = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
-    const hideEvt = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
-    const show = Keyboard.addListener(showEvt, (e) => {
-      const kbTop = e.endCoordinates?.screenY;
-      const area = areaRef.current;
-      if (!kbTop || !area) return;
-      area.measureInWindow((_x, y, _w, h) => setLift(Math.max(0, Math.round(y + h - kbTop))));
-    });
-    const hide = Keyboard.addListener(hideEvt, () => setLift(0));
-    return () => {
-      show.remove();
-      hide.remove();
-    };
-  }, [active, areaRef]);
-  return lift;
-}
+/* Keyboard: the screen shrinks above it (lib/keyboard) and the sheet area
+   with it, so `areaH` (onLayout) already leaves the keyboard out — the
+   sheet sits on the keyboard and its max height shrinks to match. */
 
 /**
  * The sheet itself: in-screen Overlay (Android back closes it), scrim
@@ -279,9 +253,8 @@ export function PaymentSheet({
   const { height: winH } = useWindowDimensions();
   const areaRef = useRef(null);
   const [areaH, setAreaH] = useState(0);
-  const lift = useKeyboardLift(areaRef, visible);
 
-  const room = (areaH || winH) - insets.top - lift;
+  const room = (areaH || winH) - insets.top;
   const maxHeight = Math.max(0, Math.min(winH * 0.92, room));
 
   return (
@@ -302,7 +275,6 @@ export function PaymentSheet({
         style={{
           backgroundColor: '#ffffff',
           maxHeight,
-          marginBottom: lift,
           borderTopLeftRadius: 24,
           borderTopRightRadius: 24,
           overflow: 'hidden',

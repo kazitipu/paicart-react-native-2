@@ -1,5 +1,5 @@
-import React, { createContext, forwardRef, useCallback, useContext, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
-import { View, Text, TextInput, Keyboard, Platform, Dimensions, useWindowDimensions } from 'react-native';
+import React, { createContext, forwardRef, useCallback, useContext, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { View, Text, TextInput, Platform, useWindowDimensions } from 'react-native';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -36,10 +36,9 @@ export const widest = (px) => px * 0.1;
 /* shadow-xl shadow-gray-200/80 — v4 colours both layers with the shadow colour. */
 export const CARD_SHADOW = '0 20px 25px -5px rgba(229,231,235,0.8), 0 8px 10px -6px rgba(229,231,235,0.8)';
 
-/* ── Keyboard: Android edge-to-edge ignores adjustResize, so the screen
-   pads its scroll content by the keyboard height and scrolls the focused
-   field clear of it (measureInWindow vs keyboardDidShow screenY) — the same
-   approach as DashboardLayout / PlaceOrder. ── */
+/* ── Keyboard: handled app-wide (lib/keyboard) — the screen shrinks above
+   it and the focused field is scrolled into view. The fields still call
+   useAuthKeyboard()?.focus; with no value they skip it. ── */
 const KbCtx = createContext(null);
 export const useAuthKeyboard = () => useContext(KbCtx);
 
@@ -51,53 +50,10 @@ export const useAuthKeyboard = () => useContext(KbCtx);
 export function AuthChrome({ bg = PAGE_BG, children, overlays }) {
   const insets = useSafeAreaInsets();
   const { height: winH } = useWindowDimensions();
-  const { onScroll, scrollY, isHidden, headerH, setHeaderH, headerStyle } = useHideOnScroll();
+  const { onScroll, isHidden, headerH, setHeaderH, headerStyle } = useHideOnScroll();
   const scrollRef = useAnimatedRef();
 
-  const focusedRef = useRef(null);
-  const kbTopRef = useRef(0);
-  const [kbPad, setKbPad] = useState(0);
-
-  const ensureVisible = useCallback(() => {
-    const input = focusedRef.current?.current;
-    if (!input || !kbTopRef.current || !input.measureInWindow) return;
-    input.measureInWindow((_x, y, _w, h) => {
-      const overlap = y + h + 16 - kbTopRef.current;
-      if (overlap > 0) scrollRef.current?.scrollTo({ y: scrollY.value + overlap, animated: true });
-    });
-  }, [scrollRef, scrollY]);
-
-  useEffect(() => {
-    const showEvt = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
-    const hideEvt = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
-    const show = Keyboard.addListener(showEvt, (e) => {
-      const kbH = e.endCoordinates?.height || 0;
-      kbTopRef.current = e.endCoordinates?.screenY || Dimensions.get('window').height - kbH;
-      setKbPad(kbH);
-      setTimeout(ensureVisible, 80);
-    });
-    const hide = Keyboard.addListener(hideEvt, () => {
-      kbTopRef.current = 0;
-      setKbPad(0);
-    });
-    return () => {
-      show.remove();
-      hide.remove();
-    };
-  }, [ensureVisible]);
-
-  const kb = useMemo(
-    () => ({
-      focus: (ref) => {
-        focusedRef.current = ref;
-        if (kbTopRef.current) setTimeout(ensureVisible, 60);
-      },
-      blur: (ref) => {
-        if (focusedRef.current === ref) focusedRef.current = null;
-      },
-    }),
-    [ensureVisible],
-  );
+  const kb = null;
 
   /* 100vh as the phone browser sees it: the window minus the system bars. */
   const screenH = winH - insets.top - insets.bottom;
@@ -110,7 +66,7 @@ export function AuthChrome({ bg = PAGE_BG, children, overlays }) {
           onScroll={onScroll}
           scrollEventThrottle={16}
           style={{ flex: 1, marginTop: insets.top }}
-          contentContainerStyle={{ flexGrow: 1, paddingBottom: kbPad + insets.bottom }}
+          contentContainerStyle={{ flexGrow: 1, paddingBottom: insets.bottom }}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="none"
         >

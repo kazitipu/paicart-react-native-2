@@ -19,6 +19,7 @@ import { removeItemFromCartRedux, addToPendingOrdersRedux } from '@/store/action
 import { getProductById, getShippingQuote } from '@/lib/api';
 import { getActiveTierPrice, resolveQty, availableFor } from '@/lib/cart';
 import { getActiveDiscountPercent, applyDiscount } from '@/lib/discount';
+import { useKeyboardObstruction } from '@/lib/keyboard';
 import { getItemDiscountPct as itemPctFor } from '@/lib/checkout';
 import { AIR_PARCEL_MAX_KG } from '@/lib/freight';
 import { toast } from '@/lib/toast';
@@ -70,6 +71,10 @@ export default function Cart() {
   const getItemDiscountPct = (item) => itemPctFor(item, discountPct);
 
   const [skus, setSkus] = useState([]);
+  /* The settlement bar rides on the keyboard (lib/keyboard); a focused qty
+     field is kept above it, not behind it. */
+  const [barH, setBarH] = useState(72);
+  useKeyboardObstruction(barH);
   const [sel, setSel] = useState({});
   const [selectAll, setSelectAll] = useState(false);
   const [stockChecking, setStockChecking] = useState(false);
@@ -1222,6 +1227,7 @@ export default function Cart() {
       {/* Pinned settlement bar (mobile) — sits on the screen's own bottom edge,
           i.e. directly above the tab bar. */}
       <View
+        onLayout={(e) => setBarH(Math.round(e.nativeEvent.layout.height))}
         style={{
           position: 'absolute',
           left: 0,

@@ -1,5 +1,5 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, Pressable, ScrollView, Keyboard, Platform, Dimensions, RefreshControl } from 'react-native';
+import React, { createContext, useContext, useMemo, useState } from 'react';
+import { View, Text, Pressable, ScrollView, Dimensions, RefreshControl } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { useAnimatedRef, useAnimatedStyle, useAnimatedReaction, runOnJS } from 'react-native-reanimated';
 import { useNavigation } from '@react-navigation/native';
@@ -96,10 +96,8 @@ function LegacyDashboardLayout({
    Screens opt in one at a time — the default export keeps the legacy layout
    for every dashboard screen that has not been ported yet.
 
-   Keyboard: Android edge-to-edge does not shrink the window, so while the
-   keyboard is open the scroll content gets that much bottom padding and a
-   focused field is scrolled clear of the keyboard's top edge. Inputs register
-   themselves through useDashboardKeyboard().focus(ref).
+   Keyboard: handled app-wide by lib/keyboard. useDashboardKeyboard() is
+   kept for reveal(viewRef); its focus / blur are no-ops.
    ═══════════════════════════════════════════════════════════════════════ */
 
 const KeyboardCtx = createContext(null);
@@ -217,50 +215,13 @@ function WebChromeLayout({
     else scrollRef.current?.scrollTo({ y, animated: true });
   };
 
-  const focusedRef = useRef(null);
-  const kbTopRef = useRef(0);
-  const [kbPad, setKbPad] = useState(0);
-
-  const ensureVisible = useCallback(() => {
-    const input = focusedRef.current?.current;
-    if (!input || !kbTopRef.current || !input.measureInWindow) return;
-    input.measureInWindow((_x, y, _w, h) => {
-      const overlap = y + h + 16 - kbTopRef.current;
-      if (overlap > 0) scrollToY(scrollY.value + overlap);
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scrollRef, scrollY, isList]);
-
-  useEffect(() => {
-    const showEvt = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
-    const hideEvt = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
-    const show = Keyboard.addListener(showEvt, (e) => {
-      const kbH = e.endCoordinates?.height || 0;
-      kbTopRef.current = e.endCoordinates?.screenY || Dimensions.get('window').height - kbH;
-      setKbPad(kbH);
-      setTimeout(ensureVisible, 80);
-    });
-    const hide = Keyboard.addListener(hideEvt, () => {
-      kbTopRef.current = 0;
-      setKbPad(0);
-    });
-    return () => {
-      show.remove();
-      hide.remove();
-    };
-  }, [ensureVisible]);
-
-  /* Moving between fields while the keyboard stays up fires no new
-     keyboardDidShow, so a focus re-checks on its own. */
+  /* The keyboard itself is handled app-wide (lib/keyboard): the screen
+     shrinks above it and the focused field is scrolled into view, so the
+     fields' kb.focus / kb.blur calls have nothing left to do. */
   const kb = useMemo(
     () => ({
-      focus: (ref) => {
-        focusedRef.current = ref;
-        if (kbTopRef.current) setTimeout(ensureVisible, 60);
-      },
-      blur: (ref) => {
-        if (focusedRef.current === ref) focusedRef.current = null;
-      },
+      focus: () => {},
+      blur: () => {},
       /* Bring a block that just opened (e.g. an inline form) into view,
          its top just under the sticky top bar. */
       reveal: (viewRef) => {
@@ -274,7 +235,7 @@ function WebChromeLayout({
       },
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [ensureVisible, scrollRef, scrollY, insets.top, isList],
+    [scrollRef, scrollY, insets.top, isList],
   );
 
   const refreshControl = onRefresh ? (
@@ -304,7 +265,7 @@ function WebChromeLayout({
             onScroll={onScroll}
             scrollEventThrottle={16}
             style={{ flex: 1, marginTop: insets.top }}
-            contentContainerStyle={{ flexGrow: 1, paddingBottom: kbPad }}
+            contentContainerStyle={{ flexGrow: 1 }}
             keyboardShouldPersistTaps="handled"
             refreshControl={refreshControl}
             ListHeaderComponent={
@@ -329,7 +290,7 @@ function WebChromeLayout({
             onScroll={onScroll}
             scrollEventThrottle={16}
             style={{ flex: 1, marginTop: insets.top }}
-            contentContainerStyle={{ flexGrow: 1, paddingBottom: kbPad }}
+            contentContainerStyle={{ flexGrow: 1 }}
             keyboardShouldPersistTaps="handled"
             refreshControl={refreshControl}
           >

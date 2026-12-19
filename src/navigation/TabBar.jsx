@@ -16,6 +16,7 @@ import Svg, { Defs, LinearGradient, Stop, Circle } from 'react-native-svg';
 import colors from '@/theme/colors';
 import { CommonActions } from '@react-navigation/native';
 import { decorRing } from '@/lib/decorClock';
+import { useKeyboardHeight } from '@/lib/keyboard';
 
 const HOME_ICON = require('@/assets/paicart_icon.png');
 
@@ -186,7 +187,10 @@ function focusedLeafName(state) {
 }
 
 export default function TabBar(props) {
-  if (HIDE_ON.has(focusedLeafName(props.state))) return null;
+  /* Hidden while typing: the app shrinks above the keyboard (lib/keyboard),
+     which would otherwise stack the tab bar on top of it. */
+  const keyboardOpen = useKeyboardHeight() > 0;
+  if (keyboardOpen || HIDE_ON.has(focusedLeafName(props.state))) return null;
   return <TabBarInner {...props} />;
 }
 

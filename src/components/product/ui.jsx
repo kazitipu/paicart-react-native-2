@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { View, Text, Pressable, BackHandler, StyleSheet } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { View, Text, Pressable, BackHandler, Keyboard, StyleSheet } from 'react-native';
 import Animated, {
   FadeIn,
   FadeOut,
@@ -227,7 +227,14 @@ export function ScalePress({ children, style, containerStyle, onPress, disabled,
    fades, the panel slides up with entering/exiting layout animations that end
    at the real layout, so the panel is tappable on Android Fabric. The Android
    back button closes the top-most open overlay (listeners run newest first). */
-export function Overlay({ visible, onClose, zIndex = 50, scrim = 'rgba(0,0,0,0.5)', children, full = false, panelStyle }) {
+export function Overlay({ visible, onClose: onCloseProp, zIndex = 50, scrim = 'rgba(0,0,0,0.5)', children, full = false, panelStyle }) {
+  /* Back and a scrim tap close the keyboard first: a field still focused
+     when the sheet unmounts makes Android focus the next text field on the
+     screen (e.g. the header search) and leave the keyboard up. */
+  const onClose = useCallback(() => {
+    Keyboard.dismiss();
+    onCloseProp();
+  }, [onCloseProp]);
   useEffect(() => {
     if (!visible) return undefined;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {

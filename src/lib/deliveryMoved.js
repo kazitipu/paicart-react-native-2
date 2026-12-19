@@ -1,8 +1,8 @@
 /* "Home delivery requested" feedback.
  *
- * A Pathao (Home Delivery) request moves the item out of the To Receive tab
- * and into "My Home Delivery Request" on the Overview. The card that sent
- * the request unmounts as soon as its list reloads, so the confirmation is
+ * After a Pathao (Home Delivery) request the item stays in the To Receive
+ * tab and is also listed under "My Home Delivery Request" on the Overview.
+ * The confirmation is
  * shown by <DeliveryMovedSheet />, mounted once at the app root (App.jsx),
  * and triggered from anywhere with showDeliveryMoved().
  *

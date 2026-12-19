@@ -112,14 +112,11 @@ const countBy = (list, fn) => list.reduce((acc, r) => {
   acc[k] = (acc[k] || 0) + 1;
   return acc;
 }, {});
-/* the status cards' To Receive leaves out parcels in home delivery */
-const withHomeDelivery = (bucketOf) => (r) => {
-  const b = bucketOf(r);
-  return b === 'To Receive' && isHomeDeliveryActive(r) ? 'Home Delivery' : b;
-};
-export const orderCounts = (orders) => countBy(orders, withHomeDelivery(getOrderBucket));
-export const shipmentCounts = (shipments) => countBy(shipments, withHomeDelivery(getShipBucket));
-export const requestCounts = (requests) => countBy(requests, withHomeDelivery(getRequestBucket));
+/* A parcel in home delivery still counts under To Receive (it is listed
+   there too — see isToReceiveTab). */
+export const orderCounts = (orders) => countBy(orders, getOrderBucket);
+export const shipmentCounts = (shipments) => countBy(shipments, getShipBucket);
+export const requestCounts = (requests) => countBy(requests, getRequestBucket);
 
 /* ── Dates ─────────────────────────────────────────────────────────────── */
 
@@ -306,9 +303,9 @@ export const buildTransactions = ({ paymentRequests = [], orders = [], requests 
 /* ── Home delivery (Pathao) ───────────────────────────────────────────
    A parcel is "home delivery" from the moment the customer requests Pathao
    (deliveryRequest.method 'pathao') — or Paicart books it with Pathao —
-   until Paicart rejects / cancels that request. While it is, it lives under
-   My Home Delivery Request and NOT in the To Receive lists; a rejection
-   puts it back in To Receive. SAME BLOCK in paicart-nextjs15 and
+   until Paicart rejects / cancels that request. While it is, it is listed
+   under My Home Delivery Request AND stays in the To Receive lists until it
+   arrives; a rejection takes it off My Home Delivery Request. SAME BLOCK in paicart-nextjs15 and
    paicart-react-native src/lib/dashboardData.js. */
 export const isHomeDeliveryActive = (r) => {
   if (!r) return false;
@@ -321,8 +318,10 @@ export const isHomeDeliveryActive = (r) => {
   return !!(r.pathaoBooking && r.pathaoBooking.consignmentId);
 };
 
-/* To Receive, minus parcels that moved to home delivery */
-export const isToReceiveTab = (bucket, r) => bucket === 'To Receive' && !isHomeDeliveryActive(r);
+/* To Receive — including parcels in home delivery: they show in both
+   To Receive and My Home Delivery Request. Callers still pass the record;
+   it is no longer needed. */
+export const isToReceiveTab = (bucket) => bucket === 'To Receive';
 
 /* Pathao merchant plan by weight (same table as the admin Delivery page);
    COD is 1% of what Pathao collects, only when something is due. */

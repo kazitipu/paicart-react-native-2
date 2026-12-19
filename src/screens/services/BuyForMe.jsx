@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, Keyboard, Platform, Dimensions } from 'react-native';
+import { View, Text, Keyboard, Dimensions } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSelector, useDispatch } from 'react-redux';
@@ -26,6 +26,7 @@ import { pickImage } from '@/lib/picker';
 import { toast } from '@/lib/toast';
 import { TABS } from '@/navigation/routes';
 import { goHome } from '@/navigation/goHome';
+import { useKeyboard } from '@/lib/keyboard';
 
 /* ═══════════════════════════════════════════════════════════════════════
    Port of web src/app/pages/buy-for-me/page.jsx (< 640px). The web's
@@ -169,50 +170,11 @@ export default function BuyForMe() {
   /* ── chrome + keyboard ── */
   const { onScroll, scrollY, isHidden, headerH, setHeaderH, headerStyle } = useHideOnScroll();
   const scrollRef = useAnimatedRef();
-  const focusedRef = useRef(null);
-  const kbTopRef = useRef(0);
-  const [kbPad, setKbPad] = useState(0);
-
-  const ensureVisible = useCallback(() => {
-    const input = focusedRef.current?.current;
-    if (!input || !kbTopRef.current || !input.measureInWindow) return;
-    input.measureInWindow((_x, y, _w, h) => {
-      const overlap = y + h + 16 - kbTopRef.current;
-      if (overlap > 0) scrollRef.current?.scrollTo({ y: scrollY.value + overlap, animated: true });
-    });
-  }, [scrollRef, scrollY]);
-
-  useEffect(() => {
-    const showEvt = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
-    const hideEvt = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
-    const show = Keyboard.addListener(showEvt, (e) => {
-      const kbH = e.endCoordinates?.height || 0;
-      kbTopRef.current = e.endCoordinates?.screenY || Dimensions.get('window').height - kbH;
-      setKbPad(kbH);
-      setTimeout(ensureVisible, 80);
-    });
-    const hide = Keyboard.addListener(hideEvt, () => {
-      kbTopRef.current = 0;
-      setKbPad(0);
-    });
-    return () => {
-      show.remove();
-      hide.remove();
-    };
-  }, [ensureVisible]);
-
-  const kb = useMemo(
-    () => ({
-      focus: (ref) => {
-        focusedRef.current = ref;
-        if (kbTopRef.current) setTimeout(ensureVisible, 60);
-      },
-      blur: (ref) => {
-        if (focusedRef.current === ref) focusedRef.current = null;
-      },
-    }),
-    [ensureVisible],
-  );
+  /* The keyboard is handled app-wide (lib/keyboard): the screen shrinks
+     above it and the focused field is scrolled into view. The fields still
+     take a `kb` prop; without one they skip it. */
+  const kb = null;
+  const keyboard = useKeyboard();
 
   /* Scroll a block to the middle of the visible area when it is off-screen
      (what Chrome does for the first invalid control). */
@@ -223,13 +185,13 @@ export default function BuyForMe() {
       v.measureInWindow((_x, y, _w, h) => {
         const winH = Dimensions.get('window').height;
         const top = insets.top + 8;
-        const bottom = (kbTopRef.current || winH) - 72;
+        const bottom = Math.min(winH, keyboard.top) - 72;
         if (y >= top && y + h <= bottom) return;
         const target = scrollY.value + y - (top + bottom) / 2 + h / 2;
         scrollRef.current?.scrollTo({ y: Math.max(0, target), animated: true });
       });
     },
-    [insets.top, scrollRef, scrollY],
+    [insets.top, scrollRef, scrollY, keyboard.top],
   );
 
   /* The bubble goes away after a few seconds, like Chrome's. */
@@ -506,7 +468,7 @@ export default function BuyForMe() {
         onScroll={onScroll}
         scrollEventThrottle={16}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ flexGrow: 1, paddingTop: topPad, paddingBottom: kbPad }}
+        contentContainerStyle={{ flexGrow: 1, paddingTop: topPad }}
       >
         {/* Breadcrumb */}
         <View style={{ backgroundColor: '#1C1C1C', paddingHorizontal: 16, paddingVertical: 12 }}>

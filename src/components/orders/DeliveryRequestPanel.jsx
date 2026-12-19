@@ -149,8 +149,8 @@ export default function DeliveryRequestPanel({ kind, record, style }) {
       setLocalReq(payload);
       setOpen(false);
       if (methodKey === 'pathao') {
-        /* the card leaves To Receive — say where it went (root-level sheet,
-           this panel unmounts when the list reloads) */
+        /* the card stays in To Receive and is now also in My Home Delivery
+           Request — say so (root-level sheet) */
         showDeliveryMoved({
           items: [movedItem(kind, record)],
           methodLabel: DELIVERY_METHODS.find((m) => m.key === 'pathao')?.label,
@@ -159,7 +159,7 @@ export default function DeliveryRequestPanel({ kind, record, style }) {
         toast.success('Delivery request submitted');
       }
       /* reload this record's list so the card moves to the right tab at once
-         (a Pathao request leaves To Receive) */
+         (a Pathao request also lists it in My Home Delivery Request) */
       const reload = { order: getAllOrdersApiRedux, request: getAllBookingsOfSingleUserRedux, ship: getAllShipForMeOfSingleUserRedux }[kind];
       if (uid && reload) Promise.resolve(dispatch(reload(uid))).catch((e) => console.error('reload after delivery request', e));
     } catch (e) {

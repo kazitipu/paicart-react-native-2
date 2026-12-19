@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { View, Text, TextInput, ScrollView, Pressable, Keyboard, Platform, Dimensions, StyleSheet } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
@@ -11,6 +11,7 @@ import {
 } from '@react-native-documents/picker';
 import { Pencil, X, Check, Plane, Ship, Plus, ImagePlus, FileText, Package, ChevronDown } from 'lucide-react-native';
 import ProductImage from '@/components/ui/ProductImage';
+import { useKeyboardHeight } from '@/lib/keyboard';
 import { PickerSheet } from '@/components/profile/ProfileBits';
 import { C, SHADOW, ORANGE, Press, ScalePress, Spinner, Overlay } from '@/components/product/ui';
 import { uploadImage, uploadShipForMeFile } from '@/lib/firebaseUtils';
@@ -140,46 +141,16 @@ function EditPanel({ booking, onClose, onSave, saving }) {
   const [iosDate, setIosDate] = useState(null);
   const [focused, setFocused] = useState(null);
 
-  /* ── keyboard ── */
-  const [kbH, setKbH] = useState(0);
-  const kbTop = useRef(0);
+  /* ── keyboard ── the screen shrinks above it and the focused field is
+     scrolled into view, app-wide (lib/keyboard); the dialog only caps its
+     height to the room left. */
+  const kbH = useKeyboardHeight();
   const scrollRef = useRef(null);
   const scrollY = useRef(0);
-  const focusedRef = useRef(null);
   const inputRefs = useRef({});
-
-  const ensureVisible = useCallback(() => {
-    const input = focusedRef.current;
-    if (!input?.measureInWindow || !kbTop.current) return;
-    input.measureInWindow((_x, y, _w, h) => {
-      const overlap = y + h + 16 - kbTop.current;
-      if (overlap > 0) scrollRef.current?.scrollTo({ y: scrollY.current + overlap, animated: true });
-    });
-  }, []);
-
-  useEffect(() => {
-    const showEvt = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
-    const hideEvt = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
-    const show = Keyboard.addListener(showEvt, (e) => {
-      const h = e.endCoordinates?.height || 0;
-      kbTop.current = e.endCoordinates?.screenY || Dimensions.get('window').height - h;
-      setKbH(h);
-      setTimeout(ensureVisible, 140);
-    });
-    const hide = Keyboard.addListener(hideEvt, () => {
-      kbTop.current = 0;
-      setKbH(0);
-    });
-    return () => {
-      show.remove();
-      hide.remove();
-    };
-  }, [ensureVisible]);
 
   const onFocus = (key) => {
     setFocused(key);
-    focusedRef.current = inputRefs.current[key];
-    if (kbTop.current) setTimeout(ensureVisible, 60);
   };
   const onBlur = (key) => setFocused((f) => (f === key ? null : f));
 
@@ -384,7 +355,7 @@ function EditPanel({ booking, onClose, onSave, saving }) {
   return (
     <View style={StyleSheet.absoluteFill}>
       <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.5)' }]} onPress={onClose} accessibilityLabel="Close" />
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 16, paddingBottom: 16 + kbH }} pointerEvents="box-none">
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 16 }} pointerEvents="box-none">
         <View
           style={{
             width: '100%',

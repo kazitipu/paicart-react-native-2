@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, TextInput, ScrollView, Keyboard, Platform, Dimensions } from 'react-native';
+import { View, Text, TextInput, ScrollView, Keyboard } from 'react-native';
 import { AlertCircle, X, Check, ChevronDown } from 'lucide-react-native';
 import { C, SHADOW, Press, ScalePress, Spinner, Overlay } from '@/components/product/ui';
 import { TS, RED, BODY } from '@/components/cart/CartBits';
@@ -40,26 +40,6 @@ const FIELD = {
   backgroundColor: GRAY50,
 };
 
-/* How far the keyboard reaches up into the bottom-anchored sheet (Android
-   edge-to-edge does not shrink the window). */
-function useKeyboardOverlap(viewRef) {
-  const [pad, setPad] = useState(0);
-  useEffect(() => {
-    const showEvt = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
-    const hideEvt = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
-    const show = Keyboard.addListener(showEvt, (e) => {
-      const kbTop = e.endCoordinates?.screenY || Dimensions.get('window').height - (e.endCoordinates?.height || 0);
-      viewRef.current?.measureInWindow?.((_x, y, _w, h) => setPad(Math.max(0, y + h - kbTop)));
-    });
-    const hide = Keyboard.addListener(hideEvt, () => setPad(0));
-    return () => {
-      show.remove();
-      hide.remove();
-    };
-  }, [viewRef]);
-  return pad;
-}
-
 function Label({ children }) {
   return (
     <Text style={[TS.xs, { fontWeight: '700', color: C.gray700, marginBottom: 6 }]}>
@@ -69,8 +49,8 @@ function Label({ children }) {
 }
 
 function ComplaintPanel({ currentUser, onClose, subject, pickerOpen, onOpenPicker }) {
-  const rootRef = useRef(null);
-  const kbPad = useKeyboardOverlap(rootRef);
+  /* The keyboard: the screen shrinks above it (lib/keyboard) and the
+     overlay with it, so the sheet needs no lift of its own. */
   /* Uncontrolled: the text lives in a ref, so typing never re-renders. */
   const messageRef = useRef('');
   const [focused, setFocused] = useState(false);
@@ -110,8 +90,6 @@ function ComplaintPanel({ currentUser, onClose, subject, pickerOpen, onOpenPicke
 
   return (
     <View
-      ref={rootRef}
-      collapsable={false}
       style={{
         backgroundColor: '#ffffff',
         borderTopLeftRadius: 24,
@@ -119,7 +97,6 @@ function ComplaintPanel({ currentUser, onClose, subject, pickerOpen, onOpenPicke
         overflow: 'hidden',
         boxShadow: SHADOW['2xl'],
         flexShrink: 1,
-        paddingBottom: kbPad,
       }}
     >
       {/* drag handle — in the header's colour */}
