@@ -1,3 +1,4 @@
+import { productHref, productIdFromSlug } from '@/lib/productUrl';
 import React, { useState, useEffect, useMemo, useCallback, useRef, memo, forwardRef, useImperativeHandle } from 'react';
 import { View, Text, ScrollView, RefreshControl, Linking } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -181,7 +182,10 @@ export default function Product() {
   const route = useRoute();
   const dispatch = useDispatch();
   const insets = useSafeAreaInsets();
-  const { id, campaignCategoryId } = route.params || {};
+  /* Deep links carry the web address form, <name-slug>-<id> (or a bare id
+     from older links); the screen works with the id alone. */
+  const { id: rawId, campaignCategoryId } = route.params || {};
+  const id = rawId == null ? rawId : productIdFromSlug(rawId);
 
   const reduxProduct = useSelector((s) => s.singleProduct?.product);
   const globalTaka = parseFloat(useSelector((s) => s.user?.currency?.taka)) || 18;
@@ -780,7 +784,7 @@ export default function Product() {
     }
   };
 
-  const shareUrl = `${SITE}/product/${id}`;
+  const shareUrl = `${SITE}${productHref(product?.id ? product : id)}`;
   const openStore = useCallback(
     () => navigation.navigate('Collection', { id: product.shop_id, shopName: product.shop_name || product.shopName || '' }),
     [navigation, product],
