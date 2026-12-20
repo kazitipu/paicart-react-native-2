@@ -73,6 +73,10 @@ def enableProguardInReleaseBuilds = true
  */
 def jscFlavor = 'io.github.react-native-community:jsc-android:2026004.+'
 
+/* App version, shared with the JS bundle (lib/forceUpdate) and checked
+   against the iOS project by scripts/check-version.js. */
+def appVersion = new groovy.json.JsonSlurper().parse(file("../../version.json"))
+
 android {
     ndkVersion rootProject.ext.ndkVersion
     buildToolsVersion rootProject.ext.buildToolsVersion
@@ -83,8 +87,10 @@ android {
         applicationId "com.paicart.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 5
-        versionName "1.0.5"
+        /* from ../../version.json — the one place the version lives; the app
+           reads it too (lib/forceUpdate). Bump with `npm run bump`. */
+        versionCode appVersion.androidBuild as int
+        versionName appVersion.version
     }
     signingConfigs {
         debug {

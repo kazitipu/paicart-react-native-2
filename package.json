@@ -17,8 +17,10 @@
     "parse:check": "node scripts/parse-check.js src",
     "check:routes": "node scripts/check-routes.js",
     "bundle:all": "node scripts/import-probe.js && react-native bundle --platform android --dev true --entry-file .import-probe-entry.js --bundle-output /dev/null --reset-cache",
-    "verify": "npm run parse:check && npm run check:routes && npm run bundle:all",
-    "postinstall": "patch-package"
+    "verify": "npm run parse:check && npm run check:routes && npm run check:version && npm run bundle:all",
+    "postinstall": "patch-package",
+    "check:version": "node scripts/check-version.js",
+    "bump": "node scripts/bump-version.js"
   },
   "dependencies": {
     "@bam.tech/react-native-image-resizer": "^3.0.11",

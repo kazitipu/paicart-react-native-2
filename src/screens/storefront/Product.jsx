@@ -1525,7 +1525,7 @@ export default function Product() {
               style={{ borderWidth: 2, borderColor: ORANGE2, borderRadius: 12, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}
             >
               <ShoppingCart size={15} color={ORANGE2} />
-              <Text style={[t('13'), { fontWeight: '700', color: ORANGE2 }]}>Add to Cart</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} textBreakStrategy="simple" style={[{ flexShrink: 1 }, t('13'), { fontWeight: '700', color: ORANGE2 }]}>Add to Cart</Text>
             </ScalePress>
           </View>
           <View style={{ flex: 1 }}>
@@ -1537,7 +1537,7 @@ export default function Product() {
               style={{ backgroundColor: ORANGE, borderRadius: 12, paddingVertical: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, boxShadow: SHADOW.cta }}
             >
               <ShoppingBag size={15} color="#ffffff" />
-              <Text style={[t('13'), { fontWeight: '700', color: '#ffffff' }]}>Place Order</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} textBreakStrategy="simple" style={[{ flexShrink: 1 }, t('13'), { fontWeight: '700', color: '#ffffff' }]}>Place Order</Text>
             </ScalePress>
           </View>
         </View>

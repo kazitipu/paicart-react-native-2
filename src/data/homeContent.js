@@ -7,9 +7,10 @@
  * tile; `href` is kept as the original web path so the keyword it maps to
  * stays obvious, and the screen turns it into a Collection route param. */
 import {
-  Handbag, Footprints, Gem, Sparkles, Shirt, Flower2, Baby, Glasses,
+  Handbag, Footprints, Gem, Shirt, Flower2, Baby, Glasses,
   Smartphone, Dumbbell, Watch, Luggage, Headphones, Sofa, Blocks, Trophy,
 } from 'lucide-react-native';
+import { BeautyIcon } from '@/components/CategoryIcon';
 
 export const HOME_FAQ_PROHIBITED = [
   'সেক্স টয়', 'SKD (আমদানি নিষিদ্ধ পণ্যের অংশ)', 'সোনা/গোল্ড', 'সিরিঞ্জ',
@@ -62,7 +63,7 @@ export const QUICK_CATEGORIES = [
   { name: 'Bags',       Icon: Handbag,    color: '#E11D48', href: '/collection/bags' },
   { name: 'Shoes',      Icon: Footprints, color: '#B45309', href: '/collection/shoes' },
   { name: 'Jewelry',    Icon: Gem,        color: '#0EA5E9', href: '/collection/jewelry' },
-  { name: 'Beauty',     Icon: Sparkles,   color: '#EC4899', href: '/collection/beauty' },
+  { name: 'Beauty',     Icon: BeautyIcon, color: '#EC4899', href: '/collection/beauty' },
   { name: "Men's",      Icon: Shirt,      color: '#2563EB', href: '/collection/mens-clothing' },
   { name: "Women's",    Icon: Flower2,    color: '#9333EA', href: '/collection/womens-clothing' },
   { name: 'Baby',       Icon: Baby,       color: '#F59E0B', href: '/collection/baby' },

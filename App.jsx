@@ -20,6 +20,7 @@ import FloatingWhatsApp from '@/components/FloatingWhatsApp';
 import FlyToIconAnimation from '@/components/FlyToIconAnimation';
 import colors from '@/theme/colors';
 import { KeyboardAvoidingBox } from '@/lib/keyboard';
+import ForceUpdateGate from '@/components/ForceUpdateGate';
 import { listenForPush } from '@/lib/pushNotifications';
 
 /* Must run before any sign-in attempt. Module scope rather than an effect so
@@ -82,6 +83,9 @@ export default function App() {
           {/* "Home delivery requested" — lib/deliveryMoved showDeliveryMoved() */}
           <DeliveryMovedSheet />
           <ToastProvider />
+          {/* "Update required" over everything when this build is too old
+              (Firestore appConfig/mobile — lib/forceUpdate) */}
+          <ForceUpdateGate />
         </Providers>
       </SafeAreaProvider>
     </GestureHandlerRootView>

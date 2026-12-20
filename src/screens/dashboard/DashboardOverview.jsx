@@ -3,7 +3,7 @@ import { View, Text, Linking, AppState } from 'react-native';
 import { useNavigation, useFocusEffect, useRoute } from '@react-navigation/native';
 import { useDispatch, useSelector } from 'react-redux';
 import Clipboard from '@react-native-clipboard/clipboard';
-import DashboardLayout from '@/components/DashboardLayout';
+import DashboardLayout, { MAIN_PX } from '@/components/DashboardLayout';
 import ComplaintModal from '@/components/ComplaintModal';
 import { Press } from '@/components/product/ui';
 import { toast } from '@/lib/toast';
@@ -22,7 +22,7 @@ import {
 } from '@/store/actions';
 import { CONTACT, whatsappUrl } from '@/data/contact';
 import { goHome } from '@/navigation/goHome';
-import ProfileCard from '@/components/dashboard/ProfileCard';
+import ProfileCard, { PROFILE_STOPS } from '@/components/dashboard/ProfileCard';
 import HomeDeliveryModal from '@/components/dashboard/HomeDeliveryModal';
 import RecommendedProducts from '@/components/dashboard/RecommendedProducts';
 import {
@@ -231,6 +231,9 @@ export default function DashboardOverview() {
   return (
     <DashboardLayout
       webChrome
+      hideHeader
+      hideTopBar
+      statusBarStops={PROFILE_STOPS}
       title="Dashboard"
       onRefresh={uid ? onRefresh : null}
       refreshing={refreshing}
@@ -242,9 +245,6 @@ export default function DashboardOverview() {
       }
     >
       <View style={{ gap: 18, paddingBottom: 8 }}>
-        {/* ── In-app notifications (hidden while signed out) ── */}
-        <NotificationBar onPress={() => navigation.navigate('Notifications')} />
-
         {/* ── Profile + outstanding due ── */}
         <ProfileCard
           user={currentUser}
@@ -256,7 +256,15 @@ export default function DashboardOverview() {
           loaded={loaded}
           transactions={transactions}
           onBill={(bill) => openRecord(navigation, bill.kind, bill.id)}
+          onSignIn={uid ? null : () => navigation.navigate('Login', { returnTo: 'DashboardOverview' })}
+          onRegister={uid ? null : () => navigation.navigate('Register', { returnTo: 'DashboardOverview' })}
+          edgeToEdge
+          bleed={MAIN_PX}
+          gapTop={16}
         />
+
+        {/* ── In-app notifications (hidden while signed out) ── */}
+        <NotificationBar onPress={() => navigation.navigate('Notifications')} />
 
         {/* ── Website orders ── */}
         <StatusPanel

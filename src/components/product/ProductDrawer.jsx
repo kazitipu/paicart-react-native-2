@@ -234,7 +234,7 @@ function ProductDrawer({
                 }}
               >
                 {cartLoading ? <Spinner size={16} color={ORANGE2} /> : <ShoppingCart size={16} color={ORANGE2} />}
-                <Text style={[t('sm'), { fontWeight: '700', color: ORANGE2 }]}>Add to Cart</Text>
+                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} textBreakStrategy="simple" style={[{ flexShrink: 1 }, t('sm'), { fontWeight: '700', color: ORANGE2 }]}>Add to Cart</Text>
               </ScalePress>
             </View>
             <View style={{ flex: 1 }}>
@@ -262,7 +262,7 @@ function ProductDrawer({
                 ) : (
                   <>
                     <ShoppingBag size={16} color="#ffffff" />
-                    <Text style={[t('sm'), { fontWeight: '800', color: '#ffffff' }]}>Place Order</Text>
+                    <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} textBreakStrategy="simple" style={[{ flexShrink: 1 }, t('sm'), { fontWeight: '800', color: '#ffffff' }]}>Place Order</Text>
                   </>
                 )}
               </ScalePress>

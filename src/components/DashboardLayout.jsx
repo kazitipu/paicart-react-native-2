@@ -1,8 +1,9 @@
-import React, { createContext, useContext, useMemo, useState } from 'react';
-import { View, Text, Pressable, ScrollView, Dimensions, RefreshControl } from 'react-native';
+import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import { View, Text, Pressable, ScrollView, Dimensions, RefreshControl, StatusBar } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { useAnimatedRef, useAnimatedStyle, useAnimatedReaction, runOnJS } from 'react-native-reanimated';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { Grad } from '@/components/dashboard/ui';
 import { ChevronLeft } from 'lucide-react-native';
 import { useSelector } from 'react-redux';
 import Avatar from '@/components/Avatar';
@@ -179,7 +180,7 @@ function WebTopBar({ title, showBack, headerAction, currentUser }) {
      inside one ScrollView.
    - `onRefresh` / `refreshing`: pull-to-refresh, its spinner dropped below
      the Header and the top bar. */
-const MAIN_PX = 8;
+export const MAIN_PX = 8;
 const TOPBAR_H = 60; // py-3 + 15px title line + 10px subtitle line + border
 
 function WebChromeLayout({
@@ -191,10 +192,28 @@ function WebChromeLayout({
   list = null,
   onRefresh = null,
   refreshing = false,
+  /* drop the "Dashboard · Paicart Sourcing Hub" bar (the More tab, whose
+     content starts with its own profile card) */
+  hideTopBar = false,
+  /* drop the Paicart Header (logo, search, icons) as well — the More tab */
+  hideHeader = false,
+  /* paint the status-bar strip (and the iOS over-scroll area) with these
+     gradient stops and switch to light status-bar icons — for a screen whose
+     content opens with a full-width coloured block (the More tab) */
+  statusBarStops = null,
 }) {
   const insets = useSafeAreaInsets();
+  useFocusEffect(
+    useCallback(() => {
+      if (!statusBarStops) return undefined;
+      StatusBar.setBarStyle('light-content', true);
+      return () => StatusBar.setBarStyle('dark-content', true);
+    }, [statusBarStops]),
+  );
   const currentUser = useSelector((s) => s.user?.currentUser);
-  const { onScroll, scrollY, isHidden, headerH, setHeaderH, headerStyle } = useHideOnScroll();
+  const { onScroll, scrollY, isHidden, headerH: measuredHeaderH, setHeaderH, headerStyle } = useHideOnScroll();
+  /* no Header on this screen → the top bar sits at the very top */
+  const headerH = hideHeader ? 0 : measuredHeaderH;
   const scrollRef = useAnimatedRef();
 
   /* sticky top-0: stuck once the bar's natural position (below the Header's
@@ -244,14 +263,14 @@ function WebChromeLayout({
       onRefresh={onRefresh}
       colors={[ORANGE]}
       tintColor={ORANGE}
-      progressViewOffset={headerH + TOPBAR_H}
+      progressViewOffset={headerH + (hideTopBar ? 0 : TOPBAR_H)}
     />
   ) : undefined;
 
   const topChrome = (
     <>
       <View style={{ height: headerH }} />
-      <WebTopBar title={title} showBack={showBack} headerAction={headerAction} currentUser={currentUser} />
+      {!hideTopBar && <WebTopBar title={title} showBack={showBack} headerAction={headerAction} currentUser={currentUser} />}
     </>
   );
 
@@ -293,28 +312,48 @@ function WebChromeLayout({
             contentContainerStyle={{ flexGrow: 1 }}
             keyboardShouldPersistTaps="handled"
             refreshControl={refreshControl}
+            /* Android's stretch over-scroll pulled the content off the
+               status-bar strip and showed a white line between them */
+            overScrollMode={statusBarStops ? 'never' : 'auto'}
           >
+            {statusBarStops ? (
+              /* the colour continues above the content when it is pulled
+                 past the top (iOS bounce, Android pull-to-refresh) */
+              <View pointerEvents="none" style={{ position: 'absolute', top: -800, left: 0, right: 0, height: 800 }}>
+                <Grad stops={statusBarStops} dir="right" />
+              </View>
+            ) : null}
             {topChrome}
             <View style={{ paddingHorizontal: MAIN_PX, paddingVertical: 16 }}>{children}</View>
           </Animated.ScrollView>
         )}
 
-        <Animated.View
-          pointerEvents={stuck ? 'auto' : 'none'}
-          style={[{ position: 'absolute', top: insets.top, left: 0, right: 0, zIndex: 30 }, stuckStyle]}
-        >
-          <WebTopBar title={title} showBack={showBack} headerAction={headerAction} currentUser={currentUser} />
-        </Animated.View>
+        {!hideTopBar && (
+          <Animated.View
+            pointerEvents={stuck ? 'auto' : 'none'}
+            style={[{ position: 'absolute', top: insets.top, left: 0, right: 0, zIndex: 30 }, stuckStyle]}
+          >
+            <WebTopBar title={title} showBack={showBack} headerAction={headerAction} currentUser={currentUser} />
+          </Animated.View>
+        )}
 
-        <Animated.View
-          pointerEvents={isHidden ? 'none' : 'box-none'}
-          style={[{ position: 'absolute', top: insets.top, left: 0, right: 0, zIndex: 50 }, headerStyle]}
-        >
-          <Header hidden={isHidden} onLayout={(e) => setHeaderH(e.nativeEvent.layout.height)} />
-        </Animated.View>
+        {!hideHeader && (
+          <Animated.View
+            pointerEvents={isHidden ? 'none' : 'box-none'}
+            style={[{ position: 'absolute', top: insets.top, left: 0, right: 0, zIndex: 50 }, headerStyle]}
+          >
+            <Header hidden={isHidden} onLayout={(e) => setHeaderH(e.nativeEvent.layout.height)} />
+          </Animated.View>
+        )}
         <View
-          style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: '#ffffff', zIndex: 51 }}
-        />
+          style={{
+            /* +1 overlaps the content so no sub-pixel seam shows */
+            position: 'absolute', top: 0, left: 0, right: 0, height: insets.top + (statusBarStops ? 1 : 0), zIndex: 51,
+            backgroundColor: statusBarStops ? statusBarStops[0][1] : '#ffffff',
+          }}
+        >
+          {statusBarStops ? <Grad stops={statusBarStops} dir="right" /> : null}
+        </View>
 
         {overlays}
       </View>

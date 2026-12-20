@@ -87,10 +87,11 @@ export const CATEGORY_ICONS = {
     color: '#E11D48',
     bg: '#FFF1F2',
     shapes: [
-      { d: 'M8.5 12.5h7v8a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1z' },
-      { d: 'M9.5 9h5v3.5h-5z' },
-      { d: 'M10.3 9V5.7c0-.4.3-.8.7-.9l2.5-1c.3-.1.6.1.6.4V9' },
-      { d: 'M8.5 15.5h7' },
+      /* a lipstick: tube, collar and slanted bullet */
+      { d: 'M7 13h10v7a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2z' },
+      { d: 'M8.5 9h7v4h-7z' },
+      { d: 'M10 9V5.2c0-.5.3-.9.7-1.1l3-1.6c.4-.2.8.1.8.5V9' },
+      { d: 'M7 16.5h10' },
     ],
   },
   'Digital & Electronics': {

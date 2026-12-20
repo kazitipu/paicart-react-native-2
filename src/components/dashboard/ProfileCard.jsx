@@ -170,7 +170,7 @@ function DueGroup({ icon, title, sub, bills, amount, loaded, onBill }) {
 
 const NO_BILLS = [];
 
-function Outstanding({ outstanding, loaded, transactions, onBill }) {
+function Outstanding({ outstanding, loaded, transactions, onBill, compact = false }) {
   const T = OUTSTANDING_THEME;
   const [open, setOpen] = useState(false);
   const bills = outstanding.bills || {};
@@ -182,7 +182,7 @@ function Outstanding({ outstanding, loaded, transactions, onBill }) {
   ];
 
   return (
-    <View style={{ marginTop: 13, borderRadius: 18, borderWidth: 1, borderColor: T.border, overflow: 'hidden', boxShadow: T.shadow }}>
+    <View style={{ marginTop: compact ? 10 : 13, borderRadius: compact ? 16 : 18, borderWidth: 1, borderColor: T.border, overflow: 'hidden', boxShadow: T.shadow }}>
       <Grad stops={T.stops} />
       <Ring size={150} color={T.ring} style={{ top: -62, right: -48 }} />
       <Ring size={95} color={T.ring} style={{ top: -35, right: -20 }} />
@@ -192,18 +192,18 @@ function Outstanding({ outstanding, loaded, transactions, onBill }) {
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
         accessibilityLabel="Total outstanding due, view details"
-        style={{ minHeight: 108, flexDirection: 'row', alignItems: 'center', gap: 11, paddingHorizontal: 14, paddingVertical: 15 }}
+        style={{ minHeight: compact ? 0 : 108, flexDirection: 'row', alignItems: 'center', gap: 11, paddingHorizontal: 14, paddingVertical: compact ? 10 : 15 }}
       >
-        <View style={{ width: 44, height: 44, borderRadius: 15, borderWidth: 1, borderColor: T.iconBorder, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: compact ? 38 : 44, height: compact ? 38 : 44, borderRadius: compact ? 13 : 15, borderWidth: 1, borderColor: T.iconBorder, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
           <Grad stops={T.iconStops} />
-          <Icon name="wallet" size={22} color={T.iconColor} />
+          <Icon name="wallet" size={compact ? 19 : 22} color={T.iconColor} />
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={{ fontSize: 10, fontWeight: '800', letterSpacing: 0.75, color: T.label }}>TOTAL OUTSTANDING DUE</Text>
-          <Text style={{ marginTop: 4, fontSize: 27, lineHeight: 32, fontWeight: '900', letterSpacing: -0.8, color: T.amount }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+          <Text style={{ marginTop: compact ? 2 : 4, fontSize: compact ? 22 : 27, lineHeight: compact ? 27 : 32, fontWeight: '900', letterSpacing: -0.8, color: T.amount }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
             {loaded ? bdt(outstanding.total, 2) : '…'}
           </Text>
-          <Text style={{ marginTop: 3, fontSize: 10, color: T.caption }}>Your total unpaid invoice balance</Text>
+          {compact ? null : <Text style={{ marginTop: 3, fontSize: 10, color: T.caption }}>Your total unpaid invoice balance</Text>}
         </View>
         <View style={{ alignItems: 'center', gap: 5 }}>
           <Text style={{ fontSize: 9, fontWeight: '800', color: T.expand }}>{open ? 'Hide details' : 'View details'}</Text>
@@ -238,10 +238,84 @@ function Outstanding({ outstanding, loaded, transactions, onBill }) {
   );
 }
 
-export default function ProfileCard({ user, displayId, shippingMark, onCopy, onEdit, outstanding, loaded, transactions, onBill }) {
+function SignedOut({ onSignIn, onRegister }) {
   return (
-    <View style={{ borderRadius: 18, padding: 14, overflow: 'hidden', boxShadow: '0 7px 18px rgba(255,106,0,0.14)' }}>
-      <Grad stops={[[0, '#f56a08'], [1, '#ff851f']]} dir="right" />
+    <View style={{ paddingVertical: 2 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View
+          style={{
+            width: 48, height: 48, borderRadius: 16, borderWidth: 1, borderColor: 'rgba(255,255,255,0.4)',
+            backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center',
+          }}
+        >
+          <Icon name="user" size={22} color="#ffffff" />
+        </View>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={{ fontSize: 17, lineHeight: 22, fontWeight: '800', color: '#ffffff' }} numberOfLines={1}>
+            Welcome to Paicart
+          </Text>
+          <Text style={{ fontSize: 12, lineHeight: 17, color: 'rgba(255,255,255,0.88)', marginTop: 2 }} numberOfLines={2}>
+            Sign in to track orders, pay and manage your account.
+          </Text>
+        </View>
+      </View>
+
+      <Press
+        onPress={onSignIn}
+        accessibilityRole="button"
+        accessibilityLabel="Sign in"
+        style={({ pressed }) => ({
+          marginTop: 12, height: 42, borderRadius: 13, backgroundColor: '#ffffff',
+          flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
+          opacity: pressed ? 0.9 : 1, transform: [{ scale: pressed ? 0.98 : 1 }],
+          boxShadow: '0 6px 16px rgba(160,60,0,0.22)',
+        })}
+      >
+        <Text style={{ fontSize: 15, fontWeight: '800', color: '#f56a08' }}>Sign in</Text>
+        <Icon name="arrowRight" size={16} color="#f56a08" />
+      </Press>
+
+      {onRegister ? (
+        <Press onPress={onRegister} accessibilityRole="button" hitSlop={8} style={{ alignSelf: 'center', marginTop: 9 }}>
+          <Text style={{ fontSize: 12.5, color: 'rgba(255,255,255,0.9)' }}>
+            New to Paicart? <Text style={{ fontWeight: '800', color: '#ffffff', textDecorationLine: 'underline' }}>Create an account</Text>
+          </Text>
+        </Press>
+      ) : null}
+    </View>
+  );
+}
+
+export const PROFILE_STOPS = [[0, '#f56a08'], [1, '#ff851f']];
+
+/* edgeToEdge: full screen width, flush with the status bar above it (the
+   More tab) — `bleed` is the parent's side padding to cancel, `gapTop` the
+   space above it to close. */
+export default function ProfileCard({
+  user, displayId, shippingMark, onCopy, onEdit, outstanding, loaded, transactions, onBill,
+  edgeToEdge = false, bleed = 0, gapTop = 0,
+  /* signed out: show a welcome + Sign in instead of the account details */
+  onSignIn = null, onRegister = null,
+}) {
+  const shell = edgeToEdge
+    ? {
+        marginHorizontal: -bleed, marginTop: -gapTop, paddingHorizontal: 16, paddingTop: 4, paddingBottom: 14,
+        borderBottomLeftRadius: 22, borderBottomRightRadius: 22, overflow: 'hidden',
+      }
+    : { borderRadius: 18, padding: 14, overflow: 'hidden', boxShadow: '0 7px 18px rgba(255,106,0,0.14)' };
+  if (onSignIn) {
+    return (
+      <View style={shell}>
+        <Grad stops={PROFILE_STOPS} dir="right" />
+        <Ring size={190} color="rgba(255,255,255,0.12)" style={{ right: -88, top: -112 }} />
+        <Ring size={140} color="rgba(255,255,255,0.12)" style={{ right: -48, bottom: -105 }} />
+        <SignedOut onSignIn={onSignIn} onRegister={onRegister} />
+      </View>
+    );
+  }
+  return (
+    <View style={shell}>
+      <Grad stops={PROFILE_STOPS} dir="right" />
       <Ring size={190} color="rgba(255,255,255,0.12)" style={{ right: -88, top: -112 }} />
       <Ring size={140} color="rgba(255,255,255,0.12)" style={{ right: -48, bottom: -105 }} />
 
@@ -308,7 +382,7 @@ export default function ProfileCard({ user, displayId, shippingMark, onCopy, onE
         </Press>
       </View>
 
-      <Outstanding outstanding={outstanding} loaded={loaded} transactions={transactions} onBill={onBill} />
+      <Outstanding outstanding={outstanding} loaded={loaded} transactions={transactions} onBill={onBill} compact={edgeToEdge} />
     </View>
   );
 }
